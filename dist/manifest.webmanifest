@@ -1,0 +1,17 @@
+{
+  "name": "Anchor — Personal Discipline",
+  "short_name": "Anchor",
+  "description": "Minimalist Do & Don't habit tracker with percentage scoring",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

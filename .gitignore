@@ -1,0 +1,30 @@
+# Dependencies
+node_modules
+dist-ssr
+*.local
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# Logs & runtime
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+tmp/
+
+# System & OS
+.DS_Store
+Thumbs.db
+
+# Local development & workspace notes (keep on local machine only)
+.agents/
+z_doc/
+
+# Database backups
+*.sql
+!schema.sql
+backups/
+akibdemo_*.sql

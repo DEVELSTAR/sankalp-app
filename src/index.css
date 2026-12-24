@@ -1,0 +1,102 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Soothing Light (Warm Paper) & Dark (Dusk Calm) Modes */
+:root,
+html[data-palette="paper"] {
+  --bg-canvas: #f4efe6;
+  --bg-surface: #fbf9f4;
+  --bg-subtle: #eee8dc;
+  --bg-hover: #f1ece2;
+  --border-soft: #e2dacb;
+  --text-main: #292d29;
+  --text-muted: #6f736b;
+  --accent: #46735a;
+  --accent-hover: #3b634d;
+  --accent-fg: #fbf9f4;
+  --accent-soft: rgba(70, 115, 90, 0.12);
+}
+
+html[data-palette="dusk"] {
+  --bg-canvas: #191722;
+  --bg-surface: #221f2d;
+  --bg-subtle: #14121c;
+  --bg-hover: #292637;
+  --border-soft: #332f44;
+  --text-main: #eae6f3;
+  --text-muted: #9892ab;
+  --accent: #7aa899;
+  --accent-hover: #699788;
+  --accent-fg: #131817;
+  --accent-soft: rgba(122, 168, 153, 0.16);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-main);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    @apply antialiased font-sans transition-colors duration-300;
+  }
+
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-soft);
+    border-radius: 9999px;
+  }
+}
+
+@layer components {
+  .surface-panel {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-soft);
+    border-radius: 1rem;
+    box-shadow: 0 2px 10px -4px rgba(20, 25, 34, 0.05);
+    transition: background-color 0.25s ease, border-color 0.25s ease;
+  }
+
+  .soft-input {
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border-soft);
+    color: var(--text-main);
+    @apply rounded-xl transition-colors focus:outline-none;
+  }
+  .soft-input::placeholder {
+    color: var(--text-muted);
+  }
+  .soft-input:focus {
+    border-color: var(--accent);
+  }
+
+  .accent-btn {
+    background-color: var(--accent);
+    color: var(--accent-fg);
+    @apply font-semibold rounded-xl transition-all active:scale-[0.98];
+  }
+  .accent-btn:hover {
+    background-color: var(--accent-hover);
+  }
+
+  .muted-text {
+    color: var(--text-muted);
+  }
+
+  .minimal-pill {
+    background-color: var(--bg-subtle);
+    color: var(--text-muted);
+    border: 1px solid var(--border-soft);
+    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-medium;
+  }
+}
