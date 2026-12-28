@@ -1,3 +1,5 @@
+export const TRACKER_START_DATE = '2026-12-28';
+
 export function getTodayDateStr() {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Kolkata',
@@ -7,13 +9,16 @@ export function getTodayDateStr() {
   }).format(new Date());
 }
 
-export function getPastDates(days, endDateStr) {
+export function getPastDates(days, endDateStr, minDateStr = TRACKER_START_DATE) {
   const [y, m, d] = endDateStr.split('-').map(Number);
   const endUtc = Date.UTC(y, m - 1, d);
   const result = [];
   for (let i = days - 1; i >= 0; i--) {
     const dt = new Date(endUtc - i * 86400000);
-    result.push(dt.toISOString().slice(0, 10));
+    const iso = dt.toISOString().slice(0, 10);
+    if (!minDateStr || iso >= minDateStr) {
+      result.push(iso);
+    }
   }
   return result;
 }
@@ -28,8 +33,6 @@ export function toDateOnly(value) {
  * using task_completions and subtask_completions sets.
  */
 export function evaluateDay({
-  categories,
-  subcategories,
   sankalps,
   tasks,
   subtasks,
@@ -38,9 +41,6 @@ export function evaluateDay({
   dateStr,
   respectCreatedAt = false,
 }) {
-  const categoryMap = new Map(categories.map((c) => [c.id, c.title]));
-  const subcategoryMap = new Map(subcategories.map((s) => [s.id, s.title]));
-
   const subtasksByTask = new Map();
   for (const st of subtasks) {
     if (!subtasksByTask.has(st.task_id)) subtasksByTask.set(st.task_id, []);
@@ -118,10 +118,6 @@ export function evaluateDay({
 
     evaluatedSankalps.push({
       id: sk.id,
-      category_id: sk.category_id,
-      subcategory_id: sk.subcategory_id,
-      category_title: sk.category_id ? categoryMap.get(sk.category_id) || null : null,
-      subcategory_title: sk.subcategory_id ? subcategoryMap.get(sk.subcategory_id) || null : null,
       title: sk.title,
       progress,
       doneCount: skDoneCount,

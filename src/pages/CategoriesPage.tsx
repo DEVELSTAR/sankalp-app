@@ -115,7 +115,7 @@ export default function CategoriesPage({ onRefreshParent }: CategoriesPageProps)
           Categories &amp; Archive
         </h1>
         <p className="text-xs muted-text">
-          Organize Categories and Subcategories, or restore retired items
+          Organize Categories and Subcategories for Notes, or restore retired items
         </p>
       </div>
 

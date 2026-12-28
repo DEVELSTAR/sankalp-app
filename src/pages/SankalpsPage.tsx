@@ -281,8 +281,6 @@ export default function SankalpsPage({
     <div className="space-y-6">
       {/* Full-Width Add Sankalp + Search & Filter Bar */}
       <AddItemBar
-        categories={data?.categories || []}
-        subcategories={data?.subcategories || []}
         onCreateSankalp={async (payload) => {
           await api.createSankalp(payload);
           await refreshAll();
@@ -379,11 +377,6 @@ export default function SankalpsPage({
                       >
                         {sk.title}
                       </h2>
-                      {(sk.category_title || sk.subcategory_title) && (
-                        <span className="minimal-pill">
-                          {[sk.category_title, sk.subcategory_title].filter(Boolean).join(' / ')}
-                        </span>
-                      )}
                       <span className="font-mono text-[11px] muted-text">
                         {sk.tasks.length} task{sk.tasks.length === 1 ? '' : 's'}
                       </span>

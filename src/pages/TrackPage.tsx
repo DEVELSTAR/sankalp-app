@@ -136,7 +136,7 @@ export default function TrackPage() {
             Progress &amp; Streaks
           </h1>
           <p className="text-xs muted-text">
-            Yesterday, last 7 days, and last 30 days
+            Tracking from Dec 28, 2026 (up to last 7 or 30 days)
           </p>
         </div>
 
@@ -235,7 +235,9 @@ export default function TrackPage() {
         <div className="surface-panel p-5">
           <p className="text-xs font-medium muted-text">Yesterday</p>
           <p className="mt-1.5 font-mono text-3xl font-bold">
-            {data ? `${data.summary.yesterdayPercent}%` : '—'}
+            {data && data.summary.yesterdayPercent !== null
+              ? `${data.summary.yesterdayPercent}%`
+              : '—'}
           </p>
         </div>
 
@@ -271,10 +273,11 @@ export default function TrackPage() {
       </div>
 
       {/* Daily Habit Bars */}
-      {data && (
+      {data && data.dates.length > 0 && (
         <div className="surface-panel p-5">
           <p className="text-xs font-medium muted-text mb-4">
-            Daily Completion ({days} days)
+            Daily Completion ({data.dates.length}{' '}
+            {data.dates.length === 1 ? 'day' : 'days'})
           </p>
           <div className="flex items-end gap-2 h-32">
             {data.dailySeries.map((point) => {
@@ -283,7 +286,7 @@ export default function TrackPage() {
                 <div
                   key={point.date}
                   title={`${formatReadableDate(point.date)}: ${point.percent}%`}
-                  className="flex-1 flex flex-col items-center justify-end h-full"
+                  className="flex-1 max-w-[48px] flex flex-col items-center justify-end h-full"
                 >
                   <div
                     className="w-full rounded-lg transition-all"
@@ -307,7 +310,9 @@ export default function TrackPage() {
           </div>
           <div className="flex justify-between mt-2.5 text-[11px] font-mono muted-text">
             <span>{formatReadableDate(data.dates[0])}</span>
-            <span>{formatReadableDate(data.dates[data.dates.length - 1])}</span>
+            {data.dates.length > 1 && (
+              <span>{formatReadableDate(data.dates[data.dates.length - 1])}</span>
+            )}
           </div>
         </div>
       )}

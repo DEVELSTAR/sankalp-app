@@ -1,27 +1,24 @@
 import { Router } from 'express';
 import pool from '../config/db.js';
-import { evaluateDay, getTodayDateStr } from '../utils/habit.js';
+import { evaluateDay, getTodayDateStr, TRACKER_START_DATE } from '../utils/habit.js';
 
 const router = Router();
 
 // GET /api/home?date=YYYY-MM-DD
 router.get('/', async (req, res) => {
   try {
-    const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.date || ''))
+    const rawDate = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.date || ''))
       ? String(req.query.date)
       : getTodayDateStr();
+    const dateStr = rawDate < TRACKER_START_DATE ? TRACKER_START_DATE : rawDate;
 
     const [
-      [categories],
-      [subcategories],
       [sankalps],
       [tasks],
       [subtasks],
       [taskDoneRows],
       [subtaskDoneRows],
     ] = await Promise.all([
-      pool.query('SELECT * FROM categories ORDER BY id ASC'),
-      pool.query('SELECT * FROM subcategories ORDER BY id ASC'),
       pool.query('SELECT * FROM sankalps ORDER BY id ASC'),
       pool.query('SELECT * FROM tasks ORDER BY id ASC'),
       pool.query('SELECT * FROM subtasks ORDER BY id ASC'),
@@ -30,8 +27,6 @@ router.get('/', async (req, res) => {
     ]);
 
     const result = evaluateDay({
-      categories,
-      subcategories,
       sankalps,
       tasks,
       subtasks,

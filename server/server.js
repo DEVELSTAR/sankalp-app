@@ -13,6 +13,7 @@ import categoriesRoutes from './routes/categories.js';
 import sankalpsRoutes from './routes/sankalps.js';
 import tasksRoutes from './routes/tasks.js';
 import subtasksRoutes from './routes/subtasks.js';
+import notesRoutes from './routes/notes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -54,6 +55,7 @@ app.use('/api/categories', categoriesRoutes);
 app.use('/api/sankalps', sankalpsRoutes);
 app.use('/api/tasks', tasksRoutes);
 app.use('/api/subtasks', subtasksRoutes);
+app.use('/api/notes', notesRoutes);
 
 const distPath = path.join(__dirname, '../dist');
 app.use(express.static(distPath));

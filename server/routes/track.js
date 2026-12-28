@@ -23,30 +23,27 @@ router.get('/', async (req, res) => {
 
     const todayStr = getTodayDateStr();
     const allDates = getPastDates(30, todayStr);
-    const visibleDates = allDates.slice(30 - days);
-    const yesterdayStr = allDates[allDates.length - 2];
+    const visibleDates = allDates.slice(-days);
+    const yesterdayStr = allDates.length >= 2 ? allDates[allDates.length - 2] : null;
+    const rangeStart = allDates[0] || todayStr;
 
     const [
-      [categories],
-      [subcategories],
       [sankalps],
       [tasks],
       [subtasks],
       [taskDoneRows],
       [subtaskDoneRows],
     ] = await Promise.all([
-      pool.query('SELECT * FROM categories ORDER BY id ASC'),
-      pool.query('SELECT * FROM subcategories ORDER BY id ASC'),
       pool.query('SELECT * FROM sankalps ORDER BY id ASC'),
       pool.query('SELECT * FROM tasks ORDER BY id ASC'),
       pool.query('SELECT * FROM subtasks ORDER BY id ASC'),
       pool.query(
         'SELECT task_id, completed_date FROM task_completions WHERE completed_date >= ? AND completed_date <= ?',
-        [allDates[0], todayStr]
+        [rangeStart, todayStr]
       ),
       pool.query(
         'SELECT subtask_id, completed_date FROM subtask_completions WHERE completed_date >= ? AND completed_date <= ?',
-        [allDates[0], todayStr]
+        [rangeStart, todayStr]
       ),
     ]);
 
@@ -86,8 +83,6 @@ router.get('/', async (req, res) => {
 
     for (const dateStr of allDates) {
       const dayResult = evaluateDay({
-        categories,
-        subcategories,
         sankalps,
         tasks,
         subtasks,
@@ -151,8 +146,6 @@ router.get('/', async (req, res) => {
             sankalpMatrixMap.set(sk.id, {
               id: sk.id,
               title: sk.title,
-              category_title: sk.category_title,
-              subcategory_title: sk.subcategory_title,
               days: {},
             });
           }
@@ -211,7 +204,9 @@ router.get('/', async (req, res) => {
       idx += 1;
     }
 
-    const yesterdayEntry = dailySeries30.find((d) => d.date === yesterdayStr);
+    const yesterdayEntry = yesterdayStr
+      ? dailySeries30.find((d) => d.date === yesterdayStr)
+      : null;
     const todayEntry = dailySeries30.find((d) => d.date === todayStr);
     const last7 = dailySeries30.slice(-7).filter((d) => d.totalTasks > 0);
     const prev7 = dailySeries30.slice(-14, -7).filter((d) => d.totalTasks > 0);
@@ -265,13 +260,13 @@ router.get('/', async (req, res) => {
       filterOptions,
       summary: {
         todayPercent: todayEntry?.percent ?? 0,
-        yesterdayPercent: yesterdayEntry?.percent ?? 0,
+        yesterdayPercent: yesterdayEntry ? yesterdayEntry.percent : null,
         avg7d,
         avg30d,
         streak,
         trend,
       },
-      dailySeries: dailySeries30.slice(30 - days),
+      dailySeries: dailySeries30.slice(-days),
       matrix,
     });
   } catch (err) {

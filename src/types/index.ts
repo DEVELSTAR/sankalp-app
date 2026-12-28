@@ -17,13 +17,21 @@ export interface Subcategory {
 
 export interface SankalpRecord {
   id: number;
+  title: string;
+  status: ItemStatus;
+  retired_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface NoteRecord {
+  id: number;
   category_id: number | null;
   subcategory_id: number | null;
   category_title?: string | null;
   subcategory_title?: string | null;
   title: string;
-  status: ItemStatus;
-  retired_at: string | null;
+  content: string;
   created_at: string;
   updated_at: string;
 }
@@ -54,8 +62,6 @@ export interface OverviewSankalp extends SankalpRecord {
 }
 
 export interface SankalpOverviewResponse {
-  categories: Category[];
-  subcategories: Subcategory[];
   sankalps: OverviewSankalp[];
 }
 
@@ -80,10 +86,6 @@ export interface HomeTask {
 
 export interface HomeSankalp {
   id: number;
-  category_id: number | null;
-  subcategory_id: number | null;
-  category_title: string | null;
-  subcategory_title: string | null;
   title: string;
   progress: number;
   doneCount: number;
@@ -129,8 +131,6 @@ export interface TrackTaskRow {
 export interface TrackSankalpRow {
   id: number;
   title: string;
-  category_title: string | null;
-  subcategory_title: string | null;
   avgPercent: number;
   days: Record<string, TrackDayCell>;
   tasks: TrackTaskRow[];
@@ -149,12 +149,12 @@ export interface TrackFilterSankalp {
 export interface TrackResponse {
   days: number;
   today: string;
-  yesterday: string;
+  yesterday: string | null;
   dates: string[];
   filterOptions: TrackFilterSankalp[];
   summary: {
     todayPercent: number;
-    yesterdayPercent: number;
+    yesterdayPercent: number | null;
     avg7d: number;
     avg30d: number;
     streak: number;

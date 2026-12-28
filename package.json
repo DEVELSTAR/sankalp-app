@@ -9,6 +9,7 @@
     "db:start": "docker start sankalp-app-mysql 2>/dev/null || docker run -d --name sankalp-app-mysql -p 3307:3306 -e MYSQL_ALLOW_EMPTY_PASSWORD=yes -e MYSQL_DATABASE=sankalp_discipline_db mysql:8.0",
     "db:stop": "docker stop sankalp-app-mysql",
     "db:seed": "docker exec -i sankalp-app-mysql mysql -uroot sankalp_discipline_db < schema.sql",
+    "db:dummy": "node scripts/seed_dummy.js",
     "db:backup": "node scripts/backup_db.js",
     "db:restore": "node scripts/restore_db.js",
     "dev:all": "concurrently \"npm run server\" \"npm run dev\"",

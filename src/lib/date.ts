@@ -1,3 +1,5 @@
+export const TRACKER_START_DATE = '2026-12-28';
+
 export function getTodayStr(): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Kolkata',

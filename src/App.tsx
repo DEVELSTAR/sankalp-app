@@ -8,6 +8,7 @@ import EditItemModal, { EditingTarget } from './components/EditItemModal';
 import HomePage from './pages/HomePage';
 import TrackPage from './pages/TrackPage';
 import SankalpsPage from './pages/SankalpsPage';
+import NotesPage from './pages/NotesPage';
 import CategoriesPage from './pages/CategoriesPage';
 
 function AppShell() {
@@ -43,6 +44,10 @@ function AppShell() {
           }
         />
         <Route
+          path="/notes"
+          element={<NotesPage />}
+        />
+        <Route
           path="/categories"
           element={<CategoriesPage onRefreshParent={refreshAll} />}
         />
@@ -50,8 +55,6 @@ function AppShell() {
 
       <EditItemModal
         target={editingTarget}
-        categories={overview?.categories || []}
-        subcategories={overview?.subcategories || []}
         activeSankalps={activeSankalps}
         onClose={() => setEditingTarget(null)}
         onSaveSankalp={async (id, payload) => {

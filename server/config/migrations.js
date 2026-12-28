@@ -28,24 +28,53 @@ export async function ensureSchema() {
     await pool.query(`
       CREATE TABLE IF NOT EXISTS sankalps (
         id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-        category_id BIGINT UNSIGNED NULL,
-        subcategory_id BIGINT UNSIGNED NULL,
         title VARCHAR(255) NOT NULL,
         status ENUM('ACTIVE', 'RETIRED') NOT NULL DEFAULT 'ACTIVE',
         retired_at DATETIME NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_sankalps_category_id (category_id),
-        INDEX idx_sankalps_subcategory_id (subcategory_id),
-        INDEX idx_sankalps_status (status),
-        CONSTRAINT fk_sankalps_category
-          FOREIGN KEY (category_id) REFERENCES categories(id)
-          ON DELETE SET NULL,
-        CONSTRAINT fk_sankalps_subcategory
-          FOREIGN KEY (subcategory_id) REFERENCES subcategories(id)
-          ON DELETE SET NULL
+        INDEX idx_sankalps_status (status)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
+
+    // Migrate existing sankalps table if it still has category_id / subcategory_id
+    const [sankalpCols] = await pool.query(`
+      SELECT COLUMN_NAME
+      FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'sankalps'
+        AND COLUMN_NAME IN ('category_id', 'subcategory_id')
+    `);
+
+    if (sankalpCols.length > 0) {
+      const [sankalpFks] = await pool.query(`
+        SELECT DISTINCT CONSTRAINT_NAME
+        FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = 'sankalps'
+          AND COLUMN_NAME IN ('category_id', 'subcategory_id')
+          AND REFERENCED_TABLE_NAME IS NOT NULL
+      `);
+      for (const fk of sankalpFks) {
+        await pool.query(`ALTER TABLE sankalps DROP FOREIGN KEY \`${fk.CONSTRAINT_NAME}\``);
+      }
+
+      const [sankalpIndexes] = await pool.query(`
+        SELECT DISTINCT INDEX_NAME
+        FROM INFORMATION_SCHEMA.STATISTICS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = 'sankalps'
+          AND COLUMN_NAME IN ('category_id', 'subcategory_id')
+          AND INDEX_NAME != 'PRIMARY'
+      `);
+      for (const idx of sankalpIndexes) {
+        await pool.query(`ALTER TABLE sankalps DROP INDEX \`${idx.INDEX_NAME}\``);
+      }
+
+      const colNames = sankalpCols.map((c) => c.COLUMN_NAME);
+      const dropClauses = colNames.map((name) => `DROP COLUMN \`${name}\``).join(', ');
+      await pool.query(`ALTER TABLE sankalps ${dropClauses}`);
+    }
 
     await pool.query(`
       CREATE TABLE IF NOT EXISTS tasks (
@@ -103,6 +132,27 @@ export async function ensureSchema() {
         CONSTRAINT fk_subtask_completions_subtask
           FOREIGN KEY (subtask_id) REFERENCES subtasks(id)
           ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS notes (
+        id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        category_id BIGINT UNSIGNED NULL,
+        subcategory_id BIGINT UNSIGNED NULL,
+        title VARCHAR(255) NOT NULL,
+        content LONGTEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_notes_category_id (category_id),
+        INDEX idx_notes_subcategory_id (subcategory_id),
+        INDEX idx_notes_updated_at (updated_at),
+        CONSTRAINT fk_notes_category
+          FOREIGN KEY (category_id) REFERENCES categories(id)
+          ON DELETE SET NULL,
+        CONSTRAINT fk_notes_subcategory
+          FOREIGN KEY (subcategory_id) REFERENCES subcategories(id)
+          ON DELETE SET NULL
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
 

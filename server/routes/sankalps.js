@@ -6,22 +6,11 @@ const router = Router();
 // GET /api/sankalps/overview
 router.get('/overview', async (req, res) => {
   try {
-    const [
-      [categories],
-      [subcategories],
-      [sankalps],
-      [tasks],
-      [subtasks],
-    ] = await Promise.all([
-      pool.query('SELECT * FROM categories ORDER BY id ASC'),
-      pool.query('SELECT * FROM subcategories ORDER BY id ASC'),
+    const [[sankalps], [tasks], [subtasks]] = await Promise.all([
       pool.query('SELECT * FROM sankalps ORDER BY id ASC'),
       pool.query('SELECT * FROM tasks ORDER BY id ASC'),
       pool.query('SELECT * FROM subtasks ORDER BY id ASC'),
     ]);
-
-    const categoryMap = new Map(categories.map((c) => [c.id, c.title]));
-    const subcategoryMap = new Map(subcategories.map((s) => [s.id, s.title]));
 
     const subtasksByTask = new Map();
     for (const st of subtasks) {
@@ -42,14 +31,10 @@ router.get('/overview', async (req, res) => {
 
     const fullSankalps = sankalps.map((sk) => ({
       ...sk,
-      category_title: sk.category_id ? categoryMap.get(sk.category_id) || null : null,
-      subcategory_title: sk.subcategory_id ? subcategoryMap.get(sk.subcategory_id) || null : null,
       tasks: tasksBySankalp.get(sk.id) || [],
     }));
 
     res.json({
-      categories,
-      subcategories,
       sankalps: fullSankalps,
     });
   } catch (err) {
@@ -61,13 +46,7 @@ router.get('/overview', async (req, res) => {
 // GET /api/sankalps
 router.get('/', async (req, res) => {
   try {
-    const [rows] = await pool.query(`
-      SELECT s.*, c.title AS category_title, sc.title AS subcategory_title
-      FROM sankalps s
-      LEFT JOIN categories c ON c.id = s.category_id
-      LEFT JOIN subcategories sc ON sc.id = s.subcategory_id
-      ORDER BY s.id ASC
-    `);
+    const [rows] = await pool.query('SELECT * FROM sankalps ORDER BY id ASC');
     res.json({ sankalps: rows });
   } catch (err) {
     console.error('[GET /api/sankalps]', err);
@@ -81,12 +60,9 @@ router.post('/', async (req, res) => {
     const title = String(req.body.title || '').trim();
     if (!title) return res.status(400).json({ error: 'Title is required.' });
 
-    const categoryId = req.body.category_id ? Number(req.body.category_id) : null;
-    const subcategoryId = req.body.subcategory_id ? Number(req.body.subcategory_id) : null;
-
     const [result] = await pool.query(
-      'INSERT INTO sankalps (category_id, subcategory_id, title) VALUES (?, ?, ?)',
-      [categoryId, subcategoryId, title]
+      'INSERT INTO sankalps (title) VALUES (?)',
+      [title]
     );
     const [rows] = await pool.query('SELECT * FROM sankalps WHERE id = ?', [result.insertId]);
     res.status(201).json({ sankalp: rows[0] });
@@ -111,14 +87,6 @@ router.patch('/:id', async (req, res) => {
       if (!title) return res.status(400).json({ error: 'Title cannot be empty.' });
       updates.push('title = ?');
       params.push(title);
-    }
-    if (req.body.category_id !== undefined) {
-      updates.push('category_id = ?');
-      params.push(req.body.category_id ? Number(req.body.category_id) : null);
-    }
-    if (req.body.subcategory_id !== undefined) {
-      updates.push('subcategory_id = ?');
-      params.push(req.body.subcategory_id ? Number(req.body.subcategory_id) : null);
     }
     if (req.body.status !== undefined) {
       const nextStatus = req.body.status === 'RETIRED' ? 'RETIRED' : 'ACTIVE';

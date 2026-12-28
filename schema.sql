@@ -21,22 +21,12 @@ CREATE TABLE IF NOT EXISTS subcategories (
 
 CREATE TABLE IF NOT EXISTS sankalps (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  category_id BIGINT UNSIGNED NULL,
-  subcategory_id BIGINT UNSIGNED NULL,
   title VARCHAR(255) NOT NULL,
   status ENUM('ACTIVE', 'RETIRED') NOT NULL DEFAULT 'ACTIVE',
   retired_at DATETIME NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  INDEX idx_sankalps_category_id (category_id),
-  INDEX idx_sankalps_subcategory_id (subcategory_id),
-  INDEX idx_sankalps_status (status),
-  CONSTRAINT fk_sankalps_category
-    FOREIGN KEY (category_id) REFERENCES categories(id)
-    ON DELETE SET NULL,
-  CONSTRAINT fk_sankalps_subcategory
-    FOREIGN KEY (subcategory_id) REFERENCES subcategories(id)
-    ON DELETE SET NULL
+  INDEX idx_sankalps_status (status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS tasks (
@@ -88,4 +78,23 @@ CREATE TABLE IF NOT EXISTS subtask_completions (
   CONSTRAINT fk_subtask_completions_subtask
     FOREIGN KEY (subtask_id) REFERENCES subtasks(id)
     ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS notes (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  category_id BIGINT UNSIGNED NULL,
+  subcategory_id BIGINT UNSIGNED NULL,
+  title VARCHAR(255) NOT NULL,
+  content LONGTEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_notes_category_id (category_id),
+  INDEX idx_notes_subcategory_id (subcategory_id),
+  INDEX idx_notes_updated_at (updated_at),
+  CONSTRAINT fk_notes_category
+    FOREIGN KEY (category_id) REFERENCES categories(id)
+    ON DELETE SET NULL,
+  CONSTRAINT fk_notes_subcategory
+    FOREIGN KEY (subcategory_id) REFERENCES subcategories(id)
+    ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

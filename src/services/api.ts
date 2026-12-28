@@ -1,6 +1,7 @@
 import {
   Category,
   HomeResponse,
+  NoteRecord,
   SankalpOverviewResponse,
   SankalpRecord,
   Subcategory,
@@ -103,11 +104,7 @@ export const api = {
   getSankalps() {
     return request<{ sankalps: SankalpRecord[] }>('/api/sankalps');
   },
-  createSankalp(payload: {
-    title: string;
-    category_id?: number | null;
-    subcategory_id?: number | null;
-  }) {
+  createSankalp(payload: { title: string }) {
     return request<{ sankalp: SankalpRecord }>('/api/sankalps', {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -117,8 +114,6 @@ export const api = {
     id: number,
     payload: Partial<{
       title: string;
-      category_id: number | null;
-      subcategory_id: number | null;
       status: 'ACTIVE' | 'RETIRED';
     }>
   ) {
@@ -173,5 +168,38 @@ export const api = {
   },
   deleteSubtask(id: number) {
     return request(`/api/subtasks/${id}`, { method: 'DELETE' });
+  },
+
+  // Notes
+  getNotes() {
+    return request<{ notes: NoteRecord[] }>('/api/notes');
+  },
+  createNote(payload: {
+    title: string;
+    content: string;
+    category_id?: number | null;
+    subcategory_id?: number | null;
+  }) {
+    return request<{ note: NoteRecord }>('/api/notes', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+  updateNote(
+    id: number,
+    payload: Partial<{
+      title: string;
+      content: string;
+      category_id: number | null;
+      subcategory_id: number | null;
+    }>
+  ) {
+    return request<{ note: NoteRecord }>(`/api/notes/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+  deleteNote(id: number) {
+    return request<{ deleted: boolean }>(`/api/notes/${id}`, { method: 'DELETE' });
   },
 };

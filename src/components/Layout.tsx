@@ -1,13 +1,13 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { BarChart3, CheckCircle2, Flame, FolderKanban, Moon, Sun } from 'lucide-react';
+import { BarChart3, CheckCircle2, FileText, Flame, Moon, Sun } from 'lucide-react';
 import { PALETTES, useTheme } from '../context/ThemeContext';
 
 const navItems = [
   { to: '/', label: 'Today', icon: CheckCircle2 },
   { to: '/track', label: 'Track', icon: BarChart3 },
   { to: '/sankalps', label: 'Sankalps', icon: Flame },
-  { to: '/categories', label: 'Categories', icon: FolderKanban },
+  { to: '/notes', label: 'Notes', icon: FileText },
 ];
 
 export default function Layout({ children }: { children: React.ReactNode }) {

@@ -1,39 +1,18 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Plus } from 'lucide-react';
-import { Category, Subcategory } from '../types';
 
 interface AddItemBarProps {
-  categories: Category[];
-  subcategories: Subcategory[];
-  onCreateSankalp: (payload: {
-    title: string;
-    category_id: number | null;
-    subcategory_id: number | null;
-  }) => Promise<void>;
+  onCreateSankalp: (payload: { title: string }) => Promise<void>;
   afterAdd?: React.ReactNode;
 }
 
 export default function AddItemBar({
-  categories,
-  subcategories,
   onCreateSankalp,
   afterAdd,
 }: AddItemBarProps) {
   const [title, setTitle] = useState('');
-  const [categoryId, setCategoryId] = useState<string>('');
-  const [subcategoryId, setSubcategoryId] = useState<string>('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-
-  const filteredSubcategories = useMemo(() => {
-    if (!categoryId) return [];
-    return subcategories.filter((s) => s.category_id === Number(categoryId));
-  }, [subcategories, categoryId]);
-
-  function handleCategoryChange(nextCat: string) {
-    setCategoryId(nextCat);
-    setSubcategoryId('');
-  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -45,11 +24,7 @@ export default function AddItemBar({
     setSaving(true);
     setError('');
     try {
-      await onCreateSankalp({
-        title: title.trim(),
-        category_id: categoryId ? Number(categoryId) : null,
-        subcategory_id: subcategoryId ? Number(subcategoryId) : null,
-      });
+      await onCreateSankalp({ title: title.trim() });
       setTitle('');
     } catch (err: any) {
       setError(err.message || 'Could not add');
@@ -74,34 +49,6 @@ export default function AddItemBar({
           placeholder="Create a new Sankalp..."
           className="soft-input flex-1 min-w-[200px] h-10 px-4 text-sm"
         />
-
-        <select
-          value={categoryId}
-          onChange={(e) => handleCategoryChange(e.target.value)}
-          className="soft-input h-10 px-3 text-xs shrink-0"
-        >
-          <option value="">Category (optional)</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.title}
-            </option>
-          ))}
-        </select>
-
-        {categoryId && (
-          <select
-            value={subcategoryId}
-            onChange={(e) => setSubcategoryId(e.target.value)}
-            className="soft-input h-10 px-3 text-xs shrink-0"
-          >
-            <option value="">Subcategory (optional)</option>
-            {filteredSubcategories.map((sc) => (
-              <option key={sc.id} value={sc.id}>
-                {sc.title}
-              </option>
-            ))}
-          </select>
-        )}
 
         <button
           type="submit"

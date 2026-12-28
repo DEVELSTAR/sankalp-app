@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Award, Check, ChevronLeft, ChevronRight, Flame, Sparkles } from 'lucide-react';
 import { api } from '../services/api';
-import { formatReadableDate, getTodayStr, shiftDateStr } from '../lib/date';
+import { formatReadableDate, getTodayStr, shiftDateStr, TRACKER_START_DATE } from '../lib/date';
 import { HomeResponse } from '../types';
 
 export default function HomePage() {
@@ -96,6 +96,7 @@ export default function HomePage() {
   }
 
   const isToday = selectedDate === todayStr;
+  const isAtStartDate = selectedDate <= TRACKER_START_DATE;
 
   const pct = data?.summary.dayPercent ?? 0;
   const completedTasks = data?.summary.completedTasks ?? 0;
@@ -116,8 +117,11 @@ export default function HomePage() {
           >
             <button
               type="button"
-              onClick={() => setSelectedDate(shiftDateStr(selectedDate, -1))}
-              className="w-7 h-7 rounded-lg flex items-center justify-center muted-text hover:opacity-100"
+              onClick={() => {
+                if (!isAtStartDate) setSelectedDate(shiftDateStr(selectedDate, -1));
+              }}
+              disabled={isAtStartDate}
+              className="w-7 h-7 rounded-lg flex items-center justify-center muted-text hover:opacity-100 disabled:opacity-30"
               aria-label="Previous day"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -219,15 +223,10 @@ export default function HomePage() {
                     >
                       <Flame className="w-4 h-4" />
                     </div>
-                    <div className="min-w-0 space-y-1">
+                    <div className="min-w-0">
                       <h2 className="font-display font-semibold text-base leading-snug">
                         {sk.title}
                       </h2>
-                      {(sk.category_title || sk.subcategory_title) && (
-                        <span className="minimal-pill">
-                          {[sk.category_title, sk.subcategory_title].filter(Boolean).join(' / ')}
-                        </span>
-                      )}
                     </div>
                   </div>
 

@@ -22,6 +22,7 @@ Thumbs.db
 # Local development & workspace notes (keep on local machine only)
 .agents/
 z_doc/
+scripts/seed_dummy.js
 
 # Database backups
 *.sql
