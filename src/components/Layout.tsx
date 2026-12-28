@@ -1,16 +1,20 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   BarChart3,
   CheckCircle2,
   FileText,
   Flame,
+  KeyRound,
+  LogOut,
   Moon,
   Palette,
   Sun,
 } from 'lucide-react';
 import { PALETTES, useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 import { formatReadableDate, getTodayStr } from '../lib/date';
+import AccountModal from './AccountModal';
 
 const navItems = [
   { to: '/', label: 'Today', hint: 'Daily checklist', icon: CheckCircle2 },
@@ -21,7 +25,10 @@ const navItems = [
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { palette, paletteMeta, setPalette, toggleTheme, isDark } = useTheme();
+  const { user, logout } = useAuth();
+  const [accountOpen, setAccountOpen] = useState(false);
   const todayLabel = formatReadableDate(getTodayStr());
+  const userInitial = (user?.name || user?.email || 'U').charAt(0).toUpperCase();
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row">
@@ -108,7 +115,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
 
-        {/* Bottom Colour Template Switcher */}
+        {/* Bottom Colour Template Switcher + Account */}
         <div
           className="p-3 lg:p-4 border-t space-y-3"
           style={{ borderColor: 'var(--border-soft)' }}
@@ -123,9 +130,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-1.5">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-1.5">
             {PALETTES.map((p) => {
               const active = palette === p.id;
+              const ModeIcon = p.isDark ? Moon : Sun;
               return (
                 <button
                   key={p.id}
@@ -133,20 +141,60 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   onClick={() => setPalette(p.id)}
                   title={`${p.label} (${p.modeLabel})`}
                   aria-label={`${p.label} theme`}
-                  className="h-9 rounded-xl border flex items-center justify-center transition-all relative overflow-hidden"
-                  style={{
-                    backgroundColor: p.swatchBg,
-                    borderColor: active ? p.swatchAccent : 'var(--border-soft)',
-                    boxShadow: active ? `0 0 0 2px ${p.swatchAccent}` : 'none',
-                  }}
+                  className="h-9 px-2.5 rounded-xl border flex items-center justify-center gap-1.5 text-xs font-semibold transition-all"
+                  style={
+                    active
+                      ? {
+                          backgroundColor: 'var(--accent-soft)',
+                          borderColor: 'var(--accent)',
+                          color: 'var(--accent)',
+                        }
+                      : {
+                          backgroundColor: 'var(--bg-subtle)',
+                          borderColor: 'var(--border-soft)',
+                          color: 'var(--text-muted)',
+                        }
+                  }
                 >
-                  <span
-                    className="w-3.5 h-3.5 rounded-full"
-                    style={{ backgroundColor: p.swatchAccent }}
-                  />
+                  <ModeIcon className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden lg:inline">{p.modeLabel}</span>
                 </button>
               );
             })}
+          </div>
+
+          {/* Account Card */}
+          <div
+            className="pt-3 border-t flex items-center justify-center lg:justify-between gap-2"
+            style={{ borderColor: 'var(--border-soft)' }}
+          >
+            <button
+              type="button"
+              onClick={() => setAccountOpen(true)}
+              title="Account & Password"
+              className="flex items-center gap-2.5 min-w-0 text-left hover:opacity-90"
+            >
+              <div
+                className="w-8 h-8 rounded-xl flex items-center justify-center font-display font-bold text-xs shrink-0"
+                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+              >
+                {userInitial}
+              </div>
+              <div className="hidden lg:block min-w-0">
+                <p className="text-xs font-semibold truncate">{user?.name}</p>
+                <p className="text-[10px] muted-text truncate">{user?.email}</p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={logout}
+              title="Sign Out"
+              aria-label="Sign Out"
+              className="hidden lg:flex w-8 h-8 rounded-xl items-center justify-center muted-text hover:text-rose-500 shrink-0"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
           </div>
         </div>
       </aside>
@@ -170,41 +218,45 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </div>
 
         <div className="flex items-center gap-1.5">
-          {PALETTES.map((p) => {
-            const active = palette === p.id;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setPalette(p.id)}
-                title={p.label}
-                aria-label={`${p.label} theme`}
-                className="w-7 h-7 rounded-lg border flex items-center justify-center transition-all"
-                style={{
-                  backgroundColor: p.swatchBg,
-                  borderColor: active ? p.swatchAccent : 'var(--border-soft)',
-                  boxShadow: active ? `0 0 0 1.5px ${p.swatchAccent}` : 'none',
-                }}
-              >
-                <span
-                  className="w-2.5 h-2.5 rounded-full"
-                  style={{ backgroundColor: p.swatchAccent }}
-                />
-              </button>
-            );
-          })}
           <button
             type="button"
             onClick={toggleTheme}
             aria-label="Toggle light or dark"
-            className="w-8 h-8 rounded-lg border flex items-center justify-center ml-1"
+            title={paletteMeta.label}
+            className="h-7 px-2.5 rounded-lg border inline-flex items-center gap-1 text-[11px] font-semibold"
             style={{
               backgroundColor: 'var(--bg-subtle)',
               borderColor: 'var(--border-soft)',
               color: 'var(--accent)',
             }}
           >
-            {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            <span>{paletteMeta.modeLabel}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setAccountOpen(true)}
+            aria-label="Account & Password"
+            className="w-7 h-7 rounded-lg border flex items-center justify-center"
+            style={{
+              backgroundColor: 'var(--bg-subtle)',
+              borderColor: 'var(--border-soft)',
+              color: 'var(--text-main)',
+            }}
+          >
+            <KeyRound className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={logout}
+            aria-label="Sign Out"
+            className="w-7 h-7 rounded-lg border flex items-center justify-center muted-text hover:text-rose-500"
+            style={{
+              backgroundColor: 'var(--bg-subtle)',
+              borderColor: 'var(--border-soft)',
+            }}
+          >
+            <LogOut className="w-3.5 h-3.5" />
           </button>
         </div>
       </header>
@@ -243,6 +295,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           ))}
         </div>
       </nav>
+
+      <AccountModal open={accountOpen} onClose={() => setAccountOpen(false)} />
     </div>
   );
 }

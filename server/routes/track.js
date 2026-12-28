@@ -16,6 +16,7 @@ function avg(nums) {
 // GET /api/track?days=7|30&sankalp_id=&task_id=&subtask_id=
 router.get('/', async (req, res) => {
   try {
+    const userId = req.user.id;
     const days = Number(req.query.days) === 7 ? 7 : 30;
     const filterSankalpId = req.query.sankalp_id ? Number(req.query.sankalp_id) : null;
     const filterTaskId = req.query.task_id ? Number(req.query.task_id) : null;
@@ -34,16 +35,40 @@ router.get('/', async (req, res) => {
       [taskDoneRows],
       [subtaskDoneRows],
     ] = await Promise.all([
-      pool.query('SELECT * FROM sankalps ORDER BY id ASC'),
-      pool.query('SELECT * FROM tasks ORDER BY id ASC'),
-      pool.query('SELECT * FROM subtasks ORDER BY id ASC'),
+      pool.query('SELECT * FROM sankalps WHERE user_id = ? ORDER BY id ASC', [userId]),
       pool.query(
-        'SELECT task_id, completed_date FROM task_completions WHERE completed_date >= ? AND completed_date <= ?',
-        [rangeStart, todayStr]
+        `SELECT t.*
+         FROM tasks t
+         JOIN sankalps s ON s.id = t.sankalp_id
+         WHERE s.user_id = ?
+         ORDER BY t.id ASC`,
+        [userId]
       ),
       pool.query(
-        'SELECT subtask_id, completed_date FROM subtask_completions WHERE completed_date >= ? AND completed_date <= ?',
-        [rangeStart, todayStr]
+        `SELECT st.*
+         FROM subtasks st
+         JOIN tasks t ON t.id = st.task_id
+         JOIN sankalps s ON s.id = t.sankalp_id
+         WHERE s.user_id = ?
+         ORDER BY st.id ASC`,
+        [userId]
+      ),
+      pool.query(
+        `SELECT tc.task_id, tc.completed_date
+         FROM task_completions tc
+         JOIN tasks t ON t.id = tc.task_id
+         JOIN sankalps s ON s.id = t.sankalp_id
+         WHERE s.user_id = ? AND tc.completed_date >= ? AND tc.completed_date <= ?`,
+        [userId, rangeStart, todayStr]
+      ),
+      pool.query(
+        `SELECT sc.subtask_id, sc.completed_date
+         FROM subtask_completions sc
+         JOIN subtasks st ON st.id = sc.subtask_id
+         JOIN tasks t ON t.id = st.task_id
+         JOIN sankalps s ON s.id = t.sankalp_id
+         WHERE s.user_id = ? AND sc.completed_date >= ? AND sc.completed_date <= ?`,
+        [userId, rangeStart, todayStr]
       ),
     ]);
 

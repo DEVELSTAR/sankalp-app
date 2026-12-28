@@ -6,6 +6,8 @@ import { fileURLToPath } from 'url';
 
 import { testConnection } from './config/db.js';
 import { ensureSchema } from './config/migrations.js';
+import { requireAuth } from './middleware/auth.js';
+import authRoutes from './routes/auth.js';
 import homeRoutes from './routes/home.js';
 import completionsRoutes from './routes/completions.js';
 import trackRoutes from './routes/track.js';
@@ -48,14 +50,15 @@ app.get('/api/db-status', async (req, res) => {
   });
 });
 
-app.use('/api/home', homeRoutes);
-app.use('/api/completions', completionsRoutes);
-app.use('/api/track', trackRoutes);
-app.use('/api/categories', categoriesRoutes);
-app.use('/api/sankalps', sankalpsRoutes);
-app.use('/api/tasks', tasksRoutes);
-app.use('/api/subtasks', subtasksRoutes);
-app.use('/api/notes', notesRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/home', requireAuth, homeRoutes);
+app.use('/api/completions', requireAuth, completionsRoutes);
+app.use('/api/track', requireAuth, trackRoutes);
+app.use('/api/categories', requireAuth, categoriesRoutes);
+app.use('/api/sankalps', requireAuth, sankalpsRoutes);
+app.use('/api/tasks', requireAuth, tasksRoutes);
+app.use('/api/subtasks', requireAuth, subtasksRoutes);
+app.use('/api/notes', requireAuth, notesRoutes);
 
 const distPath = path.join(__dirname, '../dist');
 app.use(express.static(distPath));

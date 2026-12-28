@@ -1,4 +1,5 @@
 import {
+  AuthUser,
   Category,
   HomeResponse,
   NoteRecord,
@@ -9,16 +10,40 @@ import {
   TrackResponse,
 } from '../types';
 
+const TOKEN_STORAGE_KEY = 'sankalp_token';
+
+export function getStoredToken(): string | null {
+  return localStorage.getItem(TOKEN_STORAGE_KEY);
+}
+
+export function setStoredToken(token: string | null) {
+  if (token) {
+    localStorage.setItem(TOKEN_STORAGE_KEY, token);
+  } else {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+  }
+}
+
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
+  const token = getStoredToken();
   const res = await fetch(url, {
     headers: {
       'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options?.headers || {}),
     },
     ...options,
   });
 
   if (!res.ok) {
+    if (
+      res.status === 401 &&
+      !url.startsWith('/api/auth/login') &&
+      !url.startsWith('/api/auth/register')
+    ) {
+      setStoredToken(null);
+      window.dispatchEvent(new Event('sankalp:unauthorized'));
+    }
     const errBody = await res.json().catch(() => ({}));
     throw new Error(errBody.error || `Request failed (${res.status})`);
   }
@@ -26,6 +51,32 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  // Auth
+  login(payload: { email: string; password: string }) {
+    return request<{ user: AuthUser; token: string }>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+  register(payload: { name: string; email: string; password: string }) {
+    return request<{ user: AuthUser; token: string }>('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+  getMe() {
+    return request<{ user: AuthUser }>('/api/auth/me');
+  },
+  updateProfile(payload: {
+    name?: string;
+    current_password?: string;
+    new_password?: string;
+  }) {
+    return request<{ user: AuthUser; token: string }>('/api/auth/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
   getHome(date?: string) {
     const qs = date ? `?date=${encodeURIComponent(date)}` : '';
     return request<HomeResponse>(`/api/home${qs}`);

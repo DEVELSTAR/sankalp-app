@@ -10,15 +10,44 @@ const NOTE_SELECT = `
   LEFT JOIN subcategories sc ON sc.id = n.subcategory_id
 `;
 
-async function fetchNoteById(id) {
-  const [rows] = await pool.query(`${NOTE_SELECT} WHERE n.id = ?`, [id]);
+async function fetchNoteById(id, userId) {
+  const [rows] = await pool.query(`${NOTE_SELECT} WHERE n.id = ? AND n.user_id = ?`, [id, userId]);
   return rows[0] || null;
+}
+
+async function resolveUserCategoryIds(userId, rawCatId, rawSubId) {
+  let categoryId = rawCatId ? Number(rawCatId) : null;
+  let subcategoryId = categoryId && rawSubId ? Number(rawSubId) : null;
+
+  if (categoryId) {
+    const [catRows] = await pool.query(
+      'SELECT id FROM categories WHERE id = ? AND user_id = ?',
+      [categoryId, userId]
+    );
+    if (catRows.length === 0) {
+      categoryId = null;
+      subcategoryId = null;
+    }
+  }
+
+  if (categoryId && subcategoryId) {
+    const [subRows] = await pool.query(
+      'SELECT id FROM subcategories WHERE id = ? AND category_id = ?',
+      [subcategoryId, categoryId]
+    );
+    if (subRows.length === 0) subcategoryId = null;
+  }
+
+  return { categoryId, subcategoryId };
 }
 
 // GET /api/notes
 router.get('/', async (req, res) => {
   try {
-    const [rows] = await pool.query(`${NOTE_SELECT} ORDER BY n.updated_at DESC, n.id DESC`);
+    const [rows] = await pool.query(
+      `${NOTE_SELECT} WHERE n.user_id = ? ORDER BY n.updated_at DESC, n.id DESC`,
+      [req.user.id]
+    );
     res.json({ notes: rows });
   } catch (err) {
     console.error('[GET /api/notes]', err);
@@ -29,18 +58,22 @@ router.get('/', async (req, res) => {
 // POST /api/notes
 router.post('/', async (req, res) => {
   try {
+    const userId = req.user.id;
     const title = String(req.body.title || '').trim();
     if (!title) return res.status(400).json({ error: 'Title is required.' });
 
     const content = typeof req.body.content === 'string' ? req.body.content : '';
-    const categoryId = req.body.category_id ? Number(req.body.category_id) : null;
-    const subcategoryId = categoryId && req.body.subcategory_id ? Number(req.body.subcategory_id) : null;
+    const { categoryId, subcategoryId } = await resolveUserCategoryIds(
+      userId,
+      req.body.category_id,
+      req.body.subcategory_id
+    );
 
     const [result] = await pool.query(
-      'INSERT INTO notes (category_id, subcategory_id, title, content) VALUES (?, ?, ?, ?)',
-      [categoryId, subcategoryId, title, content]
+      'INSERT INTO notes (user_id, category_id, subcategory_id, title, content) VALUES (?, ?, ?, ?, ?)',
+      [userId, categoryId, subcategoryId, title, content]
     );
-    const note = await fetchNoteById(result.insertId);
+    const note = await fetchNoteById(result.insertId, userId);
     res.status(201).json({ note });
   } catch (err) {
     console.error('[POST /api/notes]', err);
@@ -51,8 +84,12 @@ router.post('/', async (req, res) => {
 // PATCH /api/notes/:id
 router.patch('/:id', async (req, res) => {
   try {
+    const userId = req.user.id;
     const id = Number(req.params.id);
-    const [existing] = await pool.query('SELECT * FROM notes WHERE id = ?', [id]);
+    const [existing] = await pool.query(
+      'SELECT * FROM notes WHERE id = ? AND user_id = ?',
+      [id, userId]
+    );
     if (existing.length === 0) return res.status(404).json({ error: 'Note not found.' });
 
     const updates = [];
@@ -69,32 +106,29 @@ router.patch('/:id', async (req, res) => {
       params.push(typeof req.body.content === 'string' ? req.body.content : '');
     }
 
-    const nextCategoryId =
-      req.body.category_id !== undefined
-        ? req.body.category_id
-          ? Number(req.body.category_id)
-          : null
-        : existing[0].category_id;
-
-    if (req.body.category_id !== undefined) {
-      updates.push('category_id = ?');
-      params.push(nextCategoryId);
-      if (!nextCategoryId && req.body.subcategory_id === undefined) {
-        updates.push('subcategory_id = ?');
-        params.push(null);
-      }
-    }
-    if (req.body.subcategory_id !== undefined) {
-      updates.push('subcategory_id = ?');
-      params.push(nextCategoryId && req.body.subcategory_id ? Number(req.body.subcategory_id) : null);
+    if (req.body.category_id !== undefined || req.body.subcategory_id !== undefined) {
+      const rawCat =
+        req.body.category_id !== undefined ? req.body.category_id : existing[0].category_id;
+      const rawSub =
+        req.body.subcategory_id !== undefined
+          ? req.body.subcategory_id
+          : req.body.category_id !== undefined && !req.body.category_id
+            ? null
+            : existing[0].subcategory_id;
+      const { categoryId, subcategoryId } = await resolveUserCategoryIds(userId, rawCat, rawSub);
+      updates.push('category_id = ?', 'subcategory_id = ?');
+      params.push(categoryId, subcategoryId);
     }
 
     if (updates.length > 0) {
-      params.push(id);
-      await pool.query(`UPDATE notes SET ${updates.join(', ')} WHERE id = ?`, params);
+      params.push(id, userId);
+      await pool.query(
+        `UPDATE notes SET ${updates.join(', ')} WHERE id = ? AND user_id = ?`,
+        params
+      );
     }
 
-    const note = await fetchNoteById(id);
+    const note = await fetchNoteById(id, userId);
     res.json({ note });
   } catch (err) {
     console.error('[PATCH /api/notes/:id]', err);
@@ -106,7 +140,7 @@ router.patch('/:id', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   try {
     const id = Number(req.params.id);
-    await pool.query('DELETE FROM notes WHERE id = ?', [id]);
+    await pool.query('DELETE FROM notes WHERE id = ? AND user_id = ?', [id, req.user.id]);
     res.json({ deleted: true });
   } catch (err) {
     console.error('[DELETE /api/notes/:id]', err);

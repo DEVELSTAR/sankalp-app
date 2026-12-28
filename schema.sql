@@ -1,10 +1,25 @@
--- Sankalp Habit & Task System (MySQL 8.0)
+-- Sankalp Habit, Task & Notes System (MySQL 8.0)
+
+CREATE TABLE IF NOT EXISTS users (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_users_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS categories (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
   title VARCHAR(255) NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_categories_user_id (user_id),
+  CONSTRAINT fk_categories_user
+    FOREIGN KEY (user_id) REFERENCES users(id)
+    ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS subcategories (
@@ -21,12 +36,17 @@ CREATE TABLE IF NOT EXISTS subcategories (
 
 CREATE TABLE IF NOT EXISTS sankalps (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
   title VARCHAR(255) NOT NULL,
   status ENUM('ACTIVE', 'RETIRED') NOT NULL DEFAULT 'ACTIVE',
   retired_at DATETIME NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  INDEX idx_sankalps_status (status)
+  INDEX idx_sankalps_user_id (user_id),
+  INDEX idx_sankalps_status (status),
+  CONSTRAINT fk_sankalps_user
+    FOREIGN KEY (user_id) REFERENCES users(id)
+    ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS tasks (
@@ -82,15 +102,20 @@ CREATE TABLE IF NOT EXISTS subtask_completions (
 
 CREATE TABLE IF NOT EXISTS notes (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
   category_id BIGINT UNSIGNED NULL,
   subcategory_id BIGINT UNSIGNED NULL,
   title VARCHAR(255) NOT NULL,
   content LONGTEXT NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_notes_user_id (user_id),
   INDEX idx_notes_category_id (category_id),
   INDEX idx_notes_subcategory_id (subcategory_id),
   INDEX idx_notes_updated_at (updated_at),
+  CONSTRAINT fk_notes_user
+    FOREIGN KEY (user_id) REFERENCES users(id)
+    ON DELETE CASCADE,
   CONSTRAINT fk_notes_category
     FOREIGN KEY (category_id) REFERENCES categories(id)
     ON DELETE SET NULL,

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { api } from './services/api';
 import { SankalpOverviewResponse } from './types';
 import Layout from './components/Layout';
@@ -10,6 +11,7 @@ import TrackPage from './pages/TrackPage';
 import SankalpsPage from './pages/SankalpsPage';
 import NotesPage from './pages/NotesPage';
 import CategoriesPage from './pages/CategoriesPage';
+import AuthPage from './pages/AuthPage';
 
 function AppShell() {
   const [overview, setOverview] = useState<SankalpOverviewResponse | null>(null);
@@ -43,14 +45,8 @@ function AppShell() {
             />
           }
         />
-        <Route
-          path="/notes"
-          element={<NotesPage />}
-        />
-        <Route
-          path="/categories"
-          element={<CategoriesPage onRefreshParent={refreshAll} />}
-        />
+        <Route path="/notes" element={<NotesPage />} />
+        <Route path="/categories" element={<CategoriesPage onRefreshParent={refreshAll} />} />
       </Routes>
 
       <EditItemModal
@@ -70,12 +66,34 @@ function AppShell() {
   );
 }
 
+function AuthGate() {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6">
+        <div className="surface-panel px-6 py-4 text-xs font-medium muted-text">
+          Loading Sankalp...
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <AuthPage />;
+  }
+
+  return <AppShell />;
+}
+
 export default function App() {
   return (
     <ThemeProvider>
-      <BrowserRouter>
-        <AppShell />
-      </BrowserRouter>
+      <AuthProvider>
+        <BrowserRouter>
+          <AuthGate />
+        </BrowserRouter>
+      </AuthProvider>
     </ThemeProvider>
   );
 }

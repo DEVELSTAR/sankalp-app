@@ -8,6 +8,7 @@ const router = Router();
 // Body: { type: 'TASK' | 'SUBTASK', id: number, date?: 'YYYY-MM-DD', done: boolean }
 router.post('/toggle', async (req, res) => {
   try {
+    const userId = req.user.id;
     const type = String(req.body.type || '').toUpperCase();
     const id = Number(req.body.id);
     const done = Boolean(req.body.done);
@@ -20,6 +21,15 @@ router.post('/toggle', async (req, res) => {
     }
 
     if (type === 'TASK') {
+      const [ownerRows] = await pool.query(
+        `SELECT t.id
+         FROM tasks t
+         JOIN sankalps s ON s.id = t.sankalp_id
+         WHERE t.id = ? AND s.user_id = ?`,
+        [id, userId]
+      );
+      if (ownerRows.length === 0) return res.status(404).json({ error: 'Task not found.' });
+
       if (done) {
         await pool.query(
           'INSERT IGNORE INTO task_completions (task_id, completed_date) VALUES (?, ?)',
@@ -32,6 +42,16 @@ router.post('/toggle', async (req, res) => {
         );
       }
     } else {
+      const [ownerRows] = await pool.query(
+        `SELECT st.id
+         FROM subtasks st
+         JOIN tasks t ON t.id = st.task_id
+         JOIN sankalps s ON s.id = t.sankalp_id
+         WHERE st.id = ? AND s.user_id = ?`,
+        [id, userId]
+      );
+      if (ownerRows.length === 0) return res.status(404).json({ error: 'Subtask not found.' });
+
       if (done) {
         await pool.query(
           'INSERT IGNORE INTO subtask_completions (subtask_id, completed_date) VALUES (?, ?)',

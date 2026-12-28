@@ -6,12 +6,14 @@ const router = Router();
 // GET /api/tasks
 router.get('/', async (req, res) => {
   try {
-    const [rows] = await pool.query(`
-      SELECT t.*, s.title AS sankalp_title
-      FROM tasks t
-      JOIN sankalps s ON s.id = t.sankalp_id
-      ORDER BY t.id ASC
-    `);
+    const [rows] = await pool.query(
+      `SELECT t.*, s.title AS sankalp_title
+       FROM tasks t
+       JOIN sankalps s ON s.id = t.sankalp_id
+       WHERE s.user_id = ?
+       ORDER BY t.id ASC`,
+      [req.user.id]
+    );
     res.json({ tasks: rows });
   } catch (err) {
     console.error('[GET /api/tasks]', err);
@@ -27,6 +29,12 @@ router.post('/', async (req, res) => {
 
     const sankalpId = Number(req.body.sankalp_id);
     if (!sankalpId) return res.status(400).json({ error: 'sankalp_id is required.' });
+
+    const [ownerRows] = await pool.query(
+      'SELECT id FROM sankalps WHERE id = ? AND user_id = ?',
+      [sankalpId, req.user.id]
+    );
+    if (ownerRows.length === 0) return res.status(404).json({ error: 'Sankalp not found.' });
 
     const [result] = await pool.query(
       'INSERT INTO tasks (sankalp_id, title) VALUES (?, ?)',
@@ -44,7 +52,13 @@ router.post('/', async (req, res) => {
 router.patch('/:id', async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const [existing] = await pool.query('SELECT * FROM tasks WHERE id = ?', [id]);
+    const [existing] = await pool.query(
+      `SELECT t.*
+       FROM tasks t
+       JOIN sankalps s ON s.id = t.sankalp_id
+       WHERE t.id = ? AND s.user_id = ?`,
+      [id, req.user.id]
+    );
     if (existing.length === 0) return res.status(404).json({ error: 'Task not found.' });
 
     const updates = [];
@@ -59,6 +73,11 @@ router.patch('/:id', async (req, res) => {
     if (req.body.sankalp_id !== undefined) {
       const nextSankalpId = Number(req.body.sankalp_id);
       if (!nextSankalpId) return res.status(400).json({ error: 'sankalp_id cannot be empty.' });
+      const [ownerRows] = await pool.query(
+        'SELECT id FROM sankalps WHERE id = ? AND user_id = ?',
+        [nextSankalpId, req.user.id]
+      );
+      if (ownerRows.length === 0) return res.status(404).json({ error: 'Target Sankalp not found.' });
       updates.push('sankalp_id = ?');
       params.push(nextSankalpId);
     }
@@ -86,7 +105,12 @@ router.patch('/:id', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   try {
     const id = Number(req.params.id);
-    await pool.query('DELETE FROM tasks WHERE id = ?', [id]);
+    await pool.query(
+      `DELETE t FROM tasks t
+       JOIN sankalps s ON s.id = t.sankalp_id
+       WHERE t.id = ? AND s.user_id = ?`,
+      [id, req.user.id]
+    );
     res.json({ deleted: true });
   } catch (err) {
     console.error('[DELETE /api/tasks/:id]', err);
