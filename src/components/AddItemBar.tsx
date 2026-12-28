@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Flame, Plus } from 'lucide-react';
 
 interface AddItemBarProps {
   onCreateSankalp: (payload: { title: string }) => Promise<void>;
@@ -34,10 +34,24 @@ export default function AddItemBar({
   }
 
   return (
-    <div className="surface-panel p-3.5 flex flex-col xl:flex-row xl:items-center gap-3">
+    <div className="surface-panel p-4 sm:p-5 space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="space-y-1">
+          <span className="accent-pill">
+            <Flame className="w-3 h-3" />
+            <span>Commitments</span>
+          </span>
+          <h1 className="font-display font-bold text-2xl sm:text-3xl tracking-tight">
+            Sankalps &amp; Tasks
+          </h1>
+        </div>
+        {afterAdd && <div className="flex flex-wrap items-center gap-2.5">{afterAdd}</div>}
+      </div>
+
       <form
         onSubmit={handleSubmit}
-        className="flex flex-1 flex-wrap items-center gap-2.5 min-w-0"
+        className="flex flex-wrap items-center gap-2.5 pt-3 border-t"
+        style={{ borderColor: 'var(--border-soft)' }}
       >
         <input
           type="text"
@@ -46,8 +60,8 @@ export default function AddItemBar({
             setTitle(e.target.value);
             if (error) setError('');
           }}
-          placeholder="Create a new Sankalp..."
-          className="soft-input flex-1 min-w-[200px] h-10 px-4 text-sm"
+          placeholder="Create a new Sankalp (e.g., Morning Mastery, Deep Work)..."
+          className="soft-input flex-1 min-w-[220px] h-10 px-4 text-sm"
         />
 
         <button
@@ -61,15 +75,6 @@ export default function AddItemBar({
 
         {error && <span className="text-xs text-rose-500 font-medium">{error}</span>}
       </form>
-
-      {afterAdd && (
-        <div
-          className="flex flex-wrap items-center gap-2.5 xl:pl-3 xl:border-l shrink-0"
-          style={{ borderColor: 'var(--border-soft)' }}
-        >
-          {afterAdd}
-        </div>
-      )}
     </div>
   );
 }

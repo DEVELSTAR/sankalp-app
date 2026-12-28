@@ -2,34 +2,81 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Soothing Light (Warm Paper) & Dark (Dusk Calm) Modes */
+/* ============================================================================
+   Sankalp Design System — 4 Curated Colour Templates (2 Light, 2 Dark)
+   ============================================================================ */
+
+/* 1. Terracotta Sand (Warm Editorial Light — Default) */
 :root,
-html[data-palette="paper"] {
-  --bg-canvas: #f4efe6;
-  --bg-surface: #fbf9f4;
-  --bg-subtle: #eee8dc;
-  --bg-hover: #f1ece2;
-  --border-soft: #e2dacb;
-  --text-main: #292d29;
-  --text-muted: #6f736b;
-  --accent: #46735a;
-  --accent-hover: #3b634d;
-  --accent-fg: #fbf9f4;
-  --accent-soft: rgba(70, 115, 90, 0.12);
+html[data-palette="terracotta"] {
+  --bg-canvas: #F7F4EE;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F0ECE3;
+  --bg-hover: #EAE4D8;
+  --border-soft: #E5DDD0;
+  --border-strong: #D3C8B7;
+  --text-main: #1F1B18;
+  --text-muted: #736A63;
+  --accent: #C2593F;
+  --accent-hover: #A94830;
+  --accent-fg: #FFFBF7;
+  --accent-soft: rgba(194, 89, 63, 0.12);
+  --shadow-card: 0 1px 2px rgba(31, 27, 24, 0.04), 0 8px 24px -12px rgba(31, 27, 24, 0.08);
+  --shadow-hover: 0 6px 20px -6px rgba(31, 27, 24, 0.12);
 }
 
-html[data-palette="dusk"] {
-  --bg-canvas: #191722;
-  --bg-surface: #221f2d;
-  --bg-subtle: #14121c;
-  --bg-hover: #292637;
-  --border-soft: #332f44;
-  --text-main: #eae6f3;
-  --text-muted: #9892ab;
-  --accent: #7aa899;
-  --accent-hover: #699788;
-  --accent-fg: #131817;
-  --accent-soft: rgba(122, 168, 153, 0.16);
+/* 2. Alabaster Indigo (Crisp Studio Light) */
+html[data-palette="indigo"] {
+  --bg-canvas: #F3F5FA;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #EAEFF7;
+  --bg-hover: #E1E7F2;
+  --border-soft: #DEE4EE;
+  --border-strong: #C5D0E2;
+  --text-main: #151B2B;
+  --text-muted: #647087;
+  --accent: #3B5BDB;
+  --accent-hover: #2F4BC4;
+  --accent-fg: #FFFFFF;
+  --accent-soft: rgba(59, 91, 219, 0.11);
+  --shadow-card: 0 1px 2px rgba(21, 27, 43, 0.04), 0 8px 24px -12px rgba(21, 27, 43, 0.08);
+  --shadow-hover: 0 6px 20px -6px rgba(21, 27, 43, 0.12);
+}
+
+/* 3. Obsidian Ember (Warm Graphite Dark) */
+html[data-palette="obsidian"] {
+  --bg-canvas: #111114;
+  --bg-surface: #1A1A1F;
+  --bg-subtle: #141418;
+  --bg-hover: #23232A;
+  --border-soft: #292932;
+  --border-strong: #3A3A46;
+  --text-main: #F2EFEA;
+  --text-muted: #96929D;
+  --accent: #E87A5D;
+  --accent-hover: #D9684B;
+  --accent-fg: #18110F;
+  --accent-soft: rgba(232, 122, 93, 0.15);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25), 0 10px 28px -12px rgba(0, 0, 0, 0.45);
+  --shadow-hover: 0 8px 26px -6px rgba(0, 0, 0, 0.55);
+}
+
+/* 4. Midnight Jade (Deep Pine Dark) */
+html[data-palette="jade"] {
+  --bg-canvas: #0C1216;
+  --bg-surface: #131D22;
+  --bg-subtle: #0F171B;
+  --bg-hover: #1A272E;
+  --border-soft: #1F2E36;
+  --border-strong: #2E424D;
+  --text-main: #ECF3F1;
+  --text-muted: #849BA0;
+  --accent: #34D399;
+  --accent-hover: #26BD85;
+  --accent-fg: #081A14;
+  --accent-soft: rgba(52, 211, 153, 0.15);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px -12px rgba(0, 0, 0, 0.5);
+  --shadow-hover: 0 8px 26px -6px rgba(0, 0, 0, 0.6);
 }
 
 @layer base {
@@ -40,20 +87,31 @@ html[data-palette="dusk"] {
 
   body {
     background-color: var(--bg-canvas);
+    background-image: radial-gradient(
+      900px 420px at 72% -80px,
+      var(--accent-soft),
+      transparent 70%
+    );
+    background-attachment: fixed;
     color: var(--text-main);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     @apply antialiased font-sans transition-colors duration-300;
   }
 
+  ::selection {
+    background-color: var(--accent);
+    color: var(--accent-fg);
+  }
+
   ::-webkit-scrollbar {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
   }
   ::-webkit-scrollbar-track {
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--border-soft);
+    background: var(--border-strong);
     border-radius: 9999px;
   }
 }
@@ -62,22 +120,29 @@ html[data-palette="dusk"] {
   .surface-panel {
     background-color: var(--bg-surface);
     border: 1px solid var(--border-soft);
-    border-radius: 1rem;
-    box-shadow: 0 2px 10px -4px rgba(20, 25, 34, 0.05);
-    transition: background-color 0.25s ease, border-color 0.25s ease;
+    border-radius: 1.125rem;
+    box-shadow: var(--shadow-card);
+    transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+  }
+
+  .surface-card-interactive:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-2px);
   }
 
   .soft-input {
     background-color: var(--bg-subtle);
     border: 1px solid var(--border-soft);
     color: var(--text-main);
-    @apply rounded-xl transition-colors focus:outline-none;
+    @apply rounded-xl transition-all focus:outline-none;
   }
   .soft-input::placeholder {
     color: var(--text-muted);
   }
   .soft-input:focus {
     border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
   }
 
   .accent-btn {
@@ -87,6 +152,17 @@ html[data-palette="dusk"] {
   }
   .accent-btn:hover {
     background-color: var(--accent-hover);
+  }
+
+  .ghost-btn {
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border-soft);
+    color: var(--text-main);
+    @apply font-semibold rounded-xl transition-all active:scale-[0.98];
+  }
+  .ghost-btn:hover {
+    background-color: var(--bg-hover);
+    border-color: var(--border-strong);
   }
 
   .muted-text {
@@ -100,9 +176,16 @@ html[data-palette="dusk"] {
     @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-medium;
   }
 
+  .accent-pill {
+    background-color: var(--accent-soft);
+    color: var(--accent);
+    @apply inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[11px] font-semibold;
+  }
+
+  /* Rich-Text Editor & Reader Typography */
   .rich-content {
     color: var(--text-main);
-    line-height: 1.7;
+    line-height: 1.75;
     word-break: break-word;
   }
   .rich-content:empty::before {

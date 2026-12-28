@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  BarChart3,
+  CalendarDays,
   Check,
   ChevronDown,
   ChevronRight,
@@ -128,11 +130,15 @@ export default function TrackPage() {
   const hasAnyFilter = Boolean(filterSankalpId || filterTaskId || filterSubtaskId);
 
   return (
-    <div className="space-y-6">
-      {/* Header + Filter Controls */}
-      <div className="surface-panel p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display font-bold text-2xl tracking-tight">
+    <div className="space-y-7">
+      {/* Header + Filter Bar */}
+      <section className="surface-panel p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <span className="accent-pill">
+            <BarChart3 className="w-3 h-3" />
+            <span>Analytics</span>
+          </span>
+          <h1 className="font-display font-bold text-2xl sm:text-3xl tracking-tight">
             Progress &amp; Streaks
           </h1>
           <p className="text-xs muted-text">
@@ -144,7 +150,7 @@ export default function TrackPage() {
           <select
             value={filterSankalpId ?? ''}
             onChange={(e) => handleSankalpFilterChange(e.target.value)}
-            className="soft-input h-9 px-3 text-xs min-w-[180px]"
+            className="soft-input h-9 px-3 text-xs min-w-[165px]"
           >
             <option value="">All Sankalps</option>
             {filterOptions.map((s) => (
@@ -157,7 +163,7 @@ export default function TrackPage() {
           <select
             value={filterTaskId ?? ''}
             onChange={(e) => handleTaskFilterChange(e.target.value)}
-            className="soft-input h-9 px-3 text-xs min-w-[180px]"
+            className="soft-input h-9 px-3 text-xs min-w-[165px]"
           >
             <option value="">All Tasks</option>
             {availableTasks.map((t) => (
@@ -171,7 +177,7 @@ export default function TrackPage() {
             value={filterSubtaskId ?? ''}
             disabled={availableSubtasks.length === 0}
             onChange={(e) => setFilterSubtaskId(e.target.value ? Number(e.target.value) : null)}
-            className="soft-input h-9 px-3 text-xs min-w-[180px] disabled:opacity-50"
+            className="soft-input h-9 px-3 text-xs min-w-[165px] disabled:opacity-50"
           >
             <option value="">
               {availableSubtasks.length === 0 ? 'No Subtasks' : 'All Subtasks'}
@@ -187,10 +193,10 @@ export default function TrackPage() {
             <button
               type="button"
               onClick={handleResetFilters}
-              className="h-9 px-3 rounded-xl text-xs font-medium muted-text hover:opacity-100 inline-flex items-center gap-1"
+              className="ghost-btn h-9 px-3 text-xs inline-flex items-center gap-1"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              Reset
+              <span>Reset</span>
             </button>
           )}
 
@@ -209,7 +215,7 @@ export default function TrackPage() {
                 className="px-3 py-1 rounded-lg text-xs font-semibold transition-all"
                 style={
                   days === val
-                    ? { backgroundColor: 'var(--bg-surface)', color: 'var(--text-main)' }
+                    ? { backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }
                     : { color: 'var(--text-muted)' }
                 }
               >
@@ -218,78 +224,118 @@ export default function TrackPage() {
             ))}
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Reward & Summary Row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="surface-panel p-5">
-          <p className="text-xs font-medium muted-text">Streak</p>
-          <div className="mt-1.5 flex items-center gap-2">
-            <Flame className="w-5 h-5 text-amber-500 shrink-0" />
-            <span className="font-mono text-3xl font-bold">
+      {/* 4 Stat Cards */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="surface-panel p-5 flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium muted-text">Current Streak</p>
+            <p className="mt-2 font-mono text-3xl font-bold">
               {data?.summary.streak ?? 0}d
-            </span>
+            </p>
+          </div>
+          <div
+            className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+          >
+            <Flame className="w-4 h-4" />
           </div>
         </div>
 
-        <div className="surface-panel p-5">
-          <p className="text-xs font-medium muted-text">Yesterday</p>
-          <p className="mt-1.5 font-mono text-3xl font-bold">
-            {data && data.summary.yesterdayPercent !== null
-              ? `${data.summary.yesterdayPercent}%`
-              : '—'}
-          </p>
-        </div>
-
-        <div className="surface-panel p-5">
-          <p className="text-xs font-medium muted-text">Last 7 Days</p>
-          <div className="mt-1.5 flex items-baseline gap-2.5">
-            <span className="font-mono text-3xl font-bold">
-              {data ? `${data.summary.avg7d}%` : '—'}
-            </span>
-            <span
-              className="inline-flex items-center gap-1 text-xs font-semibold"
-              style={{
-                color:
-                  trend === 'up'
-                    ? 'var(--accent)'
-                    : trend === 'down'
-                      ? '#e11d48'
-                      : 'var(--text-muted)',
-              }}
-            >
-              <TrendIcon className="w-3.5 h-3.5" />
-              {trendLabel}
-            </span>
+        <div className="surface-panel p-5 flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium muted-text">Yesterday</p>
+            <p className="mt-2 font-mono text-3xl font-bold">
+              {data && data.summary.yesterdayPercent !== null
+                ? `${data.summary.yesterdayPercent}%`
+                : '—'}
+            </p>
+          </div>
+          <div
+            className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+            style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--text-muted)' }}
+          >
+            <CalendarDays className="w-4 h-4" />
           </div>
         </div>
 
-        <div className="surface-panel p-5">
-          <p className="text-xs font-medium muted-text">Last 30 Days</p>
-          <p className="mt-1.5 font-mono text-3xl font-bold">
-            {data ? `${data.summary.avg30d}%` : '—'}
-          </p>
+        <div className="surface-panel p-5 flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium muted-text">Last 7 Days</p>
+            <div className="mt-2 flex items-baseline gap-2.5 flex-wrap">
+              <span className="font-mono text-3xl font-bold">
+                {data ? `${data.summary.avg7d}%` : '—'}
+              </span>
+              <span
+                className="inline-flex items-center gap-1 text-xs font-semibold"
+                style={{
+                  color:
+                    trend === 'up'
+                      ? 'var(--accent)'
+                      : trend === 'down'
+                        ? '#e11d48'
+                        : 'var(--text-muted)',
+                }}
+              >
+                <TrendIcon className="w-3.5 h-3.5" />
+                {trendLabel}
+              </span>
+            </div>
+          </div>
+          <div
+            className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+          >
+            <TrendIcon className="w-4 h-4" />
+          </div>
         </div>
-      </div>
 
-      {/* Daily Habit Bars */}
+        <div className="surface-panel p-5 flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium muted-text">Last 30 Days</p>
+            <p className="mt-2 font-mono text-3xl font-bold">
+              {data ? `${data.summary.avg30d}%` : '—'}
+            </p>
+          </div>
+          <div
+            className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+            style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--text-muted)' }}
+          >
+            <BarChart3 className="w-4 h-4" />
+          </div>
+        </div>
+      </section>
+
+      {/* Daily Completion Bar Chart */}
       {data && data.dates.length > 0 && (
-        <div className="surface-panel p-5">
-          <p className="text-xs font-medium muted-text mb-4">
-            Daily Completion ({data.dates.length}{' '}
-            {data.dates.length === 1 ? 'day' : 'days'})
-          </p>
-          <div className="flex items-end gap-2 h-32">
+        <section className="surface-panel p-5 sm:p-6">
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-xs font-semibold uppercase tracking-wider muted-text">
+              Daily Completion ({data.dates.length}{' '}
+              {data.dates.length === 1 ? 'day' : 'days'})
+            </p>
+            <span className="font-mono text-xs muted-text">
+              Today: {data.summary.todayPercent}%
+            </span>
+          </div>
+
+          <div className="flex items-end gap-2 h-36">
             {data.dailySeries.map((point) => {
-              const heightPct = Math.max(8, point.percent);
+              const heightPct = Math.max(10, point.percent);
               return (
                 <div
                   key={point.date}
                   title={`${formatReadableDate(point.date)}: ${point.percent}%`}
-                  className="flex-1 max-w-[48px] flex flex-col items-center justify-end h-full"
+                  className="flex-1 max-w-[52px] flex flex-col items-center justify-end h-full gap-1"
                 >
+                  {data.dates.length <= 14 && (
+                    <span className="font-mono text-[10px] muted-text">
+                      {point.percent}%
+                    </span>
+                  )}
                   <div
-                    className="w-full rounded-lg transition-all"
+                    className="w-full rounded-xl transition-all"
                     style={{
                       height: `${heightPct}%`,
                       backgroundColor:
@@ -298,9 +344,9 @@ export default function TrackPage() {
                         point.percent === 100
                           ? 1
                           : point.percent >= 60
-                            ? 0.72
+                            ? 0.78
                             : point.percent > 0
-                              ? 0.45
+                              ? 0.5
                               : 1,
                     }}
                   />
@@ -308,20 +354,26 @@ export default function TrackPage() {
               );
             })}
           </div>
-          <div className="flex justify-between mt-2.5 text-[11px] font-mono muted-text">
+
+          <div className="flex justify-between mt-3 text-[11px] font-mono muted-text">
             <span>{formatReadableDate(data.dates[0])}</span>
             {data.dates.length > 1 && (
               <span>{formatReadableDate(data.dates[data.dates.length - 1])}</span>
             )}
           </div>
-        </div>
+        </section>
       )}
 
-      {/* Full-Width 3-Level Habit Grid */}
-      <div className="surface-panel p-5">
-        <p className="text-xs font-medium muted-text mb-4">
-          Habit Grid (expand Sankalps &amp; Tasks to toggle Subtasks)
-        </p>
+      {/* 3-Level Habit Matrix */}
+      <section className="surface-panel p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <p className="text-xs font-semibold uppercase tracking-wider muted-text">
+            Habit Matrix
+          </p>
+          <span className="text-xs muted-text">
+            Expand Sankalps &amp; Tasks to toggle past completions
+          </span>
+        </div>
 
         {loading ? (
           <p className="text-xs muted-text py-8 text-center">Loading history...</p>
@@ -335,7 +387,7 @@ export default function TrackPage() {
               <thead>
                 <tr>
                   <th
-                    className="sticky left-0 z-10 text-left text-[11px] font-medium muted-text pb-3 pl-2 pr-4"
+                    className="sticky left-0 z-10 text-left text-[11px] font-semibold uppercase tracking-wider muted-text pb-3 pl-2 pr-4"
                     style={{ backgroundColor: 'var(--bg-surface)' }}
                   >
                     Sankalp / Task / Subtask
@@ -345,7 +397,7 @@ export default function TrackPage() {
                     return (
                       <th
                         key={d}
-                        className="pb-3 px-1 text-center font-mono text-[10px] font-normal muted-text min-w-[38px]"
+                        className="pb-3 px-1 text-center font-mono text-[10px] font-normal muted-text min-w-[40px]"
                       >
                         <div>{tiny.weekday}</div>
                         <div className="font-semibold" style={{ color: 'var(--text-main)' }}>
@@ -386,7 +438,7 @@ export default function TrackPage() {
                               )}
                             </button>
                             <div className="min-w-0">
-                              <p className="text-xs font-semibold truncate">{sk.title}</p>
+                              <p className="text-xs font-bold truncate">{sk.title}</p>
                               <p className="text-[10px] font-mono muted-text">
                                 avg {sk.avgPercent}%
                               </p>
@@ -581,7 +633,7 @@ export default function TrackPage() {
             </table>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

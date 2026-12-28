@@ -1,11 +1,11 @@
 {
-  "name": "Anchor — Personal Discipline",
-  "short_name": "Anchor",
-  "description": "Minimalist Do & Don't habit tracker with percentage scoring",
+  "name": "Sankalp — Daily Discipline & Notes",
+  "short_name": "Sankalp",
+  "description": "Minimalist habit discipline tracker and rich-text study notes",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#090d16",
-  "theme_color": "#0f172a",
+  "background_color": "#F7F4EE",
+  "theme_color": "#C2593F",
   "icons": [
     {
       "src": "/icon.svg",

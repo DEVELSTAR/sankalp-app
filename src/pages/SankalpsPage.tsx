@@ -313,7 +313,7 @@ export default function SankalpsPage({
                   className="px-3 py-1 rounded-lg text-xs font-semibold transition-all"
                   style={
                     statusFilter === st
-                      ? { backgroundColor: 'var(--bg-surface)', color: 'var(--text-main)' }
+                      ? { backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }
                       : { color: 'var(--text-muted)' }
                   }
                 >

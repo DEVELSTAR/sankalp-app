@@ -165,9 +165,15 @@ export default function NotesPage() {
   return (
     <div className="space-y-6">
       {/* Top Action Bar */}
-      <div className="surface-panel p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display font-bold text-2xl tracking-tight">Notes</h1>
+      <section className="surface-panel p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <span className="accent-pill">
+            <FileText className="w-3 h-3" />
+            <span>Notebook</span>
+          </span>
+          <h1 className="font-display font-bold text-2xl sm:text-3xl tracking-tight">
+            Notes &amp; Ideas
+          </h1>
           <p className="text-xs muted-text">
             Organize rich notes by Category &amp; Subcategory
           </p>
@@ -188,12 +194,7 @@ export default function NotesPage() {
           <button
             type="button"
             onClick={() => openCategoryModal(activeFilterCatNum)}
-            className="h-9 px-3.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors hover:opacity-100"
-            style={{
-              backgroundColor: 'var(--bg-subtle)',
-              borderColor: 'var(--border-soft)',
-              color: 'var(--text-main)',
-            }}
+            className="ghost-btn h-9 px-3.5 text-xs inline-flex items-center gap-1.5"
           >
             <FolderPlus className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
             <span>New Category</span>
@@ -208,12 +209,12 @@ export default function NotesPage() {
             <span>New Note</span>
           </button>
         </div>
-      </div>
+      </section>
 
       {/* Sidebar (Categories) + Cards Grid (Notes by Title) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left Sidebar: Categories & Subcategories */}
-        <aside className="lg:col-span-3 surface-panel overflow-hidden">
+        <aside className="lg:col-span-3 surface-panel overflow-hidden lg:sticky lg:top-6">
           <div
             className="px-4 py-3 border-b flex items-center justify-between"
             style={{ borderColor: 'var(--border-soft)' }}
@@ -408,7 +409,7 @@ export default function NotesPage() {
                   <div
                     key={note.id}
                     onClick={() => openNoteModal(note, 'read')}
-                    className="surface-panel p-5 flex flex-col justify-between gap-3 cursor-pointer transition-all hover:shadow-md group min-h-[168px]"
+                    className="surface-panel surface-card-interactive p-5 flex flex-col justify-between gap-3 cursor-pointer group min-h-[176px] relative overflow-hidden"
                   >
                     <div className="space-y-2">
                       <div className="flex items-start justify-between gap-2">
