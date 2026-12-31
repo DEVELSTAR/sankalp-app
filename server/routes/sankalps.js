@@ -1,7 +1,10 @@
 import { Router } from 'express';
 import pool from '../config/db.js';
+import { addDaysDateStr, addMonthsDateStr, getTodayDateStr } from '../utils/habit.js';
 
 const router = Router();
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 // GET /api/sankalps/overview
 router.get('/overview', async (req, res) => {
@@ -79,9 +82,31 @@ router.post('/', async (req, res) => {
     const title = String(req.body.title || '').trim();
     if (!title) return res.status(400).json({ error: 'Title is required.' });
 
+    const today = getTodayDateStr();
+    const startDate = DATE_RE.test(String(req.body.start_date || ''))
+      ? String(req.body.start_date)
+      : today;
+
+    let endDate;
+    if (DATE_RE.test(String(req.body.end_date || ''))) {
+      endDate = String(req.body.end_date);
+    } else if (req.body.duration_days !== undefined && req.body.duration_days !== null && req.body.duration_days !== '') {
+      const duration = Math.floor(Number(req.body.duration_days));
+      if (!Number.isFinite(duration) || duration < 1) {
+        return res.status(400).json({ error: 'Duration must be at least 1 day.' });
+      }
+      endDate = addDaysDateStr(startDate, duration - 1);
+    } else {
+      endDate = addMonthsDateStr(startDate, 6);
+    }
+
+    if (endDate < startDate) {
+      return res.status(400).json({ error: 'End date cannot be earlier than start date.' });
+    }
+
     const [result] = await pool.query(
-      'INSERT INTO sankalps (user_id, title) VALUES (?, ?)',
-      [req.user.id, title]
+      'INSERT INTO sankalps (user_id, title, start_date, end_date) VALUES (?, ?, ?, ?)',
+      [req.user.id, title, startDate, endDate]
     );
     const [rows] = await pool.query('SELECT * FROM sankalps WHERE id = ?', [result.insertId]);
     res.status(201).json({ sankalp: rows[0] });
@@ -101,6 +126,7 @@ router.patch('/:id', async (req, res) => {
     );
     if (existing.length === 0) return res.status(404).json({ error: 'Sankalp not found.' });
 
+    const current = existing[0];
     const updates = [];
     const params = [];
 
@@ -110,6 +136,43 @@ router.patch('/:id', async (req, res) => {
       updates.push('title = ?');
       params.push(title);
     }
+
+    const hasDateChange =
+      req.body.start_date !== undefined ||
+      req.body.end_date !== undefined ||
+      req.body.duration_days !== undefined;
+
+    if (hasDateChange) {
+      const nextStart =
+        req.body.start_date !== undefined
+          ? String(req.body.start_date)
+          : String(current.start_date).slice(0, 10);
+      if (!DATE_RE.test(nextStart)) {
+        return res.status(400).json({ error: 'Invalid start date.' });
+      }
+
+      let nextEnd = String(current.end_date).slice(0, 10);
+      if (req.body.end_date !== undefined) {
+        nextEnd = String(req.body.end_date);
+      } else if (req.body.duration_days !== undefined && req.body.duration_days !== null && req.body.duration_days !== '') {
+        const duration = Math.floor(Number(req.body.duration_days));
+        if (!Number.isFinite(duration) || duration < 1) {
+          return res.status(400).json({ error: 'Duration must be at least 1 day.' });
+        }
+        nextEnd = addDaysDateStr(nextStart, duration - 1);
+      }
+
+      if (!DATE_RE.test(nextEnd)) {
+        return res.status(400).json({ error: 'Invalid end date.' });
+      }
+      if (nextEnd < nextStart) {
+        return res.status(400).json({ error: 'End date cannot be earlier than start date.' });
+      }
+
+      updates.push('start_date = ?', 'end_date = ?');
+      params.push(nextStart, nextEnd);
+    }
+
     if (req.body.status !== undefined) {
       const nextStatus = req.body.status === 'RETIRED' ? 'RETIRED' : 'ACTIVE';
       updates.push('status = ?');

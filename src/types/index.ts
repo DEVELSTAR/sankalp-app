@@ -25,6 +25,8 @@ export interface Subcategory {
 export interface SankalpRecord {
   id: number;
   title: string;
+  start_date: string;
+  end_date: string;
   status: ItemStatus;
   retired_at: string | null;
   created_at: string;
@@ -94,6 +96,8 @@ export interface HomeTask {
 export interface HomeSankalp {
   id: number;
   title: string;
+  start_date?: string | null;
+  end_date?: string | null;
   progress: number;
   doneCount: number;
   totalCount: number;
@@ -135,35 +139,21 @@ export interface TrackTaskRow {
   subtasks: TrackSubtaskRow[];
 }
 
-export interface TrackSankalpRow {
+export interface PerSankalpTracker {
   id: number;
   title: string;
-  avgPercent: number;
-  days: Record<string, TrackDayCell>;
-  tasks: TrackTaskRow[];
-}
-
-export interface TrackFilterSankalp {
-  id: number;
-  title: string;
-  tasks: Array<{
-    id: number;
-    title: string;
-    subtasks: Array<{ id: number; title: string }>;
-  }>;
-}
-
-export interface TrackResponse {
-  days: number;
-  today: string;
-  yesterday: string | null;
+  start_date: string;
+  end_date: string;
+  totalDays: number;
+  daysElapsed: number;
+  phase: 'ACTIVE' | 'UPCOMING' | 'COMPLETED';
   dates: string[];
-  filterOptions: TrackFilterSankalp[];
   summary: {
-    todayPercent: number;
+    todayPercent: number | null;
     yesterdayPercent: number | null;
     avg7d: number;
     avg30d: number;
+    overallAvg: number;
     streak: number;
     trend: 'up' | 'down' | 'steady';
   };
@@ -173,5 +163,12 @@ export interface TrackResponse {
     completedTasks: number;
     totalTasks: number;
   }>;
-  matrix: TrackSankalpRow[];
+  sankalpDays: Record<string, TrackDayCell>;
+  tasks: TrackTaskRow[];
+}
+
+export interface TrackResponse {
+  days: number;
+  today: string;
+  sankalps: PerSankalpTracker[];
 }

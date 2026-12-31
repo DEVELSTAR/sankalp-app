@@ -1,9 +1,12 @@
 import { Router } from 'express';
 import pool from '../config/db.js';
 import {
+  diffDaysInclusive,
   evaluateDay,
-  getPastDates,
+  getDateRange,
   getTodayDateStr,
+  toDateOnly,
+  TRACKER_START_DATE,
 } from '../utils/habit.js';
 
 const router = Router();
@@ -13,34 +16,23 @@ function avg(nums) {
   return Math.round(nums.reduce((a, b) => a + b, 0) / nums.length);
 }
 
-// GET /api/track?days=7|30&sankalp_id=&task_id=&subtask_id=
+// GET /api/track?days=7|30
 router.get('/', async (req, res) => {
   try {
     const userId = req.user.id;
     const days = Number(req.query.days) === 7 ? 7 : 30;
-    const filterSankalpId = req.query.sankalp_id ? Number(req.query.sankalp_id) : null;
-    const filterTaskId = req.query.task_id ? Number(req.query.task_id) : null;
-    const filterSubtaskId = req.query.subtask_id ? Number(req.query.subtask_id) : null;
-
     const todayStr = getTodayDateStr();
-    const allDates = getPastDates(30, todayStr);
-    const visibleDates = allDates.slice(-days);
-    const yesterdayStr = allDates.length >= 2 ? allDates[allDates.length - 2] : null;
-    const rangeStart = allDates[0] || todayStr;
 
-    const [
-      [sankalps],
-      [tasks],
-      [subtasks],
-      [taskDoneRows],
-      [subtaskDoneRows],
-    ] = await Promise.all([
-      pool.query('SELECT * FROM sankalps WHERE user_id = ? ORDER BY id ASC', [userId]),
+    const [[sankalps], [tasks], [subtasks]] = await Promise.all([
+      pool.query(
+        'SELECT * FROM sankalps WHERE user_id = ? AND status = ? ORDER BY id ASC',
+        [userId, 'ACTIVE']
+      ),
       pool.query(
         `SELECT t.*
          FROM tasks t
          JOIN sankalps s ON s.id = t.sankalp_id
-         WHERE s.user_id = ?
+         WHERE s.user_id = ? AND s.status = 'ACTIVE' AND t.status = 'ACTIVE'
          ORDER BY t.id ASC`,
         [userId]
       ),
@@ -49,17 +41,28 @@ router.get('/', async (req, res) => {
          FROM subtasks st
          JOIN tasks t ON t.id = st.task_id
          JOIN sankalps s ON s.id = t.sankalp_id
-         WHERE s.user_id = ?
+         WHERE s.user_id = ? AND s.status = 'ACTIVE' AND t.status = 'ACTIVE'
          ORDER BY st.id ASC`,
         [userId]
       ),
+    ]);
+
+    const activeStarts = sankalps
+      .map((sk) => toDateOnly(sk.start_date) || TRACKER_START_DATE)
+      .map((d) => (d > TRACKER_START_DATE ? d : TRACKER_START_DATE));
+    const minRangeStart =
+      activeStarts.length > 0
+        ? activeStarts.reduce((min, d) => (d < min ? d : min), activeStarts[0])
+        : todayStr;
+
+    const [[taskDoneRows], [subtaskDoneRows]] = await Promise.all([
       pool.query(
         `SELECT tc.task_id, tc.completed_date
          FROM task_completions tc
          JOIN tasks t ON t.id = tc.task_id
          JOIN sankalps s ON s.id = t.sankalp_id
          WHERE s.user_id = ? AND tc.completed_date >= ? AND tc.completed_date <= ?`,
-        [userId, rangeStart, todayStr]
+        [userId, minRangeStart, todayStr]
       ),
       pool.query(
         `SELECT sc.subtask_id, sc.completed_date
@@ -68,7 +71,7 @@ router.get('/', async (req, res) => {
          JOIN tasks t ON t.id = st.task_id
          JOIN sankalps s ON s.id = t.sankalp_id
          WHERE s.user_id = ? AND sc.completed_date >= ? AND sc.completed_date <= ?`,
-        [userId, rangeStart, todayStr]
+        [userId, minRangeStart, todayStr]
       ),
     ]);
 
@@ -84,129 +87,78 @@ router.get('/', async (req, res) => {
       subtaskDoneByDate.get(r.completed_date).add(r.subtask_id);
     }
 
-    // Build filter dropdown tree (active Sankalps -> active Tasks -> Subtasks)
-    const activeSankalps = sankalps.filter((s) => s.status === 'ACTIVE');
-    const activeTasks = tasks.filter((t) => t.status === 'ACTIVE');
-    const filterOptions = activeSankalps.map((sk) => ({
-      id: sk.id,
-      title: sk.title,
-      tasks: activeTasks
-        .filter((t) => t.sankalp_id === sk.id)
-        .map((t) => ({
+    const trackers = sankalps.map((sk) => {
+      const skStart = toDateOnly(sk.start_date) || TRACKER_START_DATE;
+      const skEnd = toDateOnly(sk.end_date) || todayStr;
+      const totalDays = Math.max(1, diffDaysInclusive(skStart, skEnd));
+
+      const phase =
+        todayStr < skStart ? 'UPCOMING' : todayStr > skEnd ? 'COMPLETED' : 'ACTIVE';
+
+      const effectiveStart = skStart > TRACKER_START_DATE ? skStart : TRACKER_START_DATE;
+      const effectiveEnd = skEnd < todayStr ? skEnd : todayStr;
+      const allSankalpDates = getDateRange(effectiveStart, effectiveEnd);
+      const visibleDates = allSankalpDates.slice(-days);
+
+      const skTasks = tasks.filter((t) => t.sankalp_id === sk.id);
+      const skTaskIds = new Set(skTasks.map((t) => t.id));
+      const skSubtasks = subtasks.filter((st) => skTaskIds.has(st.task_id));
+
+      const dailySeriesAll = [];
+      const taskMatrixMap = new Map();
+      const subtaskMatrixMap = new Map();
+
+      for (const t of skTasks) {
+        taskMatrixMap.set(t.id, {
           id: t.id,
+          sankalp_id: t.sankalp_id,
           title: t.title,
-          subtasks: subtasks
-            .filter((st) => st.task_id === t.id)
-            .map((st) => ({ id: st.id, title: st.title })),
-        })),
-    }));
-
-    const dailySeries30 = [];
-    const sankalpMatrixMap = new Map();
-    const taskMatrixMap = new Map();
-    const subtaskMatrixMap = new Map();
-
-    for (const dateStr of allDates) {
-      const dayResult = evaluateDay({
-        sankalps,
-        tasks,
-        subtasks,
-        completedTaskIds: taskDoneByDate.get(dateStr) || new Set(),
-        completedSubtaskIds: subtaskDoneByDate.get(dateStr) || new Set(),
-        dateStr,
-        respectCreatedAt: true,
-      });
-
-      // Compute scoped daily series metric depending on active filter
-      let scopedPercent = dayResult.summary.dayPercent;
-      let scopedCompleted = dayResult.summary.completedTasks;
-      let scopedTotal = dayResult.summary.totalTasks;
-
-      if (filterSubtaskId) {
-        let foundSub = null;
-        for (const sk of dayResult.sankalps) {
-          for (const t of sk.tasks) {
-            const match = t.subtasks.find((st) => st.id === filterSubtaskId);
-            if (match) {
-              foundSub = match;
-              break;
-            }
-          }
-          if (foundSub) break;
-        }
-        scopedTotal = foundSub ? 1 : 0;
-        scopedCompleted = foundSub?.done ? 1 : 0;
-        scopedPercent = foundSub?.done ? 100 : 0;
-      } else if (filterTaskId) {
-        let foundTask = null;
-        for (const sk of dayResult.sankalps) {
-          const match = sk.tasks.find((t) => t.id === filterTaskId);
-          if (match) {
-            foundTask = match;
-            break;
-          }
-        }
-        scopedTotal = foundTask ? 1 : 0;
-        scopedCompleted = foundTask?.done ? 1 : 0;
-        scopedPercent = foundTask?.progress ?? 0;
-      } else if (filterSankalpId) {
-        const foundSk = dayResult.sankalps.find((sk) => sk.id === filterSankalpId);
-        scopedTotal = foundSk ? foundSk.totalCount : 0;
-        scopedCompleted = foundSk ? foundSk.doneCount : 0;
-        scopedPercent = foundSk ? foundSk.progress : 0;
+          hasSubtasks: skSubtasks.some((st) => st.task_id === t.id),
+          days: {},
+        });
+      }
+      for (const st of skSubtasks) {
+        subtaskMatrixMap.set(st.id, {
+          id: st.id,
+          task_id: st.task_id,
+          title: st.title,
+          days: {},
+        });
       }
 
-      dailySeries30.push({
-        date: dateStr,
-        percent: scopedPercent,
-        completedTasks: scopedCompleted,
-        totalTasks: scopedTotal,
-      });
+      for (const dateStr of allSankalpDates) {
+        const dayResult = evaluateDay({
+          sankalps: [sk],
+          tasks: skTasks,
+          subtasks: skSubtasks,
+          completedTaskIds: taskDoneByDate.get(dateStr) || new Set(),
+          completedSubtaskIds: subtaskDoneByDate.get(dateStr) || new Set(),
+          dateStr,
+          respectCreatedAt: true,
+        });
 
-      if (visibleDates.includes(dateStr)) {
-        for (const sk of dayResult.sankalps) {
-          if (filterSankalpId && sk.id !== filterSankalpId) continue;
+        const evaluatedSk = dayResult.sankalps[0];
+        const percent = evaluatedSk ? evaluatedSk.progress : 0;
+        const completedTasks = evaluatedSk ? evaluatedSk.doneCount : 0;
+        const totalTasks = evaluatedSk ? evaluatedSk.totalCount : 0;
 
-          if (!sankalpMatrixMap.has(sk.id)) {
-            sankalpMatrixMap.set(sk.id, {
-              id: sk.id,
-              title: sk.title,
-              days: {},
-            });
-          }
-          sankalpMatrixMap.get(sk.id).days[dateStr] = {
-            percent: sk.progress,
-            done: sk.done,
-          };
+        dailySeriesAll.push({
+          date: dateStr,
+          percent,
+          completedTasks,
+          totalTasks,
+        });
 
-          for (const t of sk.tasks) {
-            if (filterTaskId && t.id !== filterTaskId) continue;
-
-            if (!taskMatrixMap.has(t.id)) {
-              taskMatrixMap.set(t.id, {
-                id: t.id,
-                sankalp_id: t.sankalp_id,
-                title: t.title,
-                hasSubtasks: t.hasSubtasks,
-                days: {},
-              });
-            }
+        if (visibleDates.includes(dateStr) && evaluatedSk) {
+          for (const t of evaluatedSk.tasks) {
+            if (!taskMatrixMap.has(t.id)) continue;
             taskMatrixMap.get(t.id).days[dateStr] = {
               percent: t.progress,
               done: t.done,
             };
 
             for (const st of t.subtasks) {
-              if (filterSubtaskId && st.id !== filterSubtaskId) continue;
-
-              if (!subtaskMatrixMap.has(st.id)) {
-                subtaskMatrixMap.set(st.id, {
-                  id: st.id,
-                  task_id: st.task_id,
-                  title: st.title,
-                  days: {},
-                });
-              }
+              if (!subtaskMatrixMap.has(st.id)) continue;
               subtaskMatrixMap.get(st.id).days[dateStr] = {
                 percent: st.done ? 100 : 0,
                 done: st.done,
@@ -215,84 +167,93 @@ router.get('/', async (req, res) => {
           }
         }
       }
-    }
 
-    // Streak across active scope
-    let streak = 0;
-    const reversed = [...dailySeries30].reverse();
-    let idx = 0;
-    if (reversed[0]?.percent === 0 && reversed[1]?.percent > 0) {
-      idx = 1;
-    }
-    while (idx < reversed.length && reversed[idx].totalTasks > 0 && reversed[idx].percent > 0) {
-      streak += 1;
-      idx += 1;
-    }
+      // Streak within this Sankalp's tracked window
+      let streak = 0;
+      const reversed = [...dailySeriesAll].reverse();
+      let idx = 0;
+      if (reversed[0]?.percent === 0 && reversed[1]?.percent > 0) {
+        idx = 1;
+      }
+      while (idx < reversed.length && reversed[idx].totalTasks > 0 && reversed[idx].percent > 0) {
+        streak += 1;
+        idx += 1;
+      }
 
-    const yesterdayEntry = yesterdayStr
-      ? dailySeries30.find((d) => d.date === yesterdayStr)
-      : null;
-    const todayEntry = dailySeries30.find((d) => d.date === todayStr);
-    const last7 = dailySeries30.slice(-7).filter((d) => d.totalTasks > 0);
-    const prev7 = dailySeries30.slice(-14, -7).filter((d) => d.totalTasks > 0);
-    const last30 = dailySeries30.filter((d) => d.totalTasks > 0);
+      const validDaysAll = dailySeriesAll.filter((d) => d.totalTasks > 0);
+      const last7 = dailySeriesAll.slice(-7).filter((d) => d.totalTasks > 0);
+      const prev7 = dailySeriesAll.slice(-14, -7).filter((d) => d.totalTasks > 0);
+      const last30 = dailySeriesAll.slice(-30).filter((d) => d.totalTasks > 0);
 
-    const avg7d = avg(last7.map((d) => d.percent));
-    const prev7Avg = avg(prev7.map((d) => d.percent));
-    const avg30d = avg(last30.map((d) => d.percent));
+      const todayEntry = dailySeriesAll.find((d) => d.date === todayStr);
+      const yesterdayStr =
+        allSankalpDates.length >= 2 ? allSankalpDates[allSankalpDates.length - 2] : null;
+      const yesterdayEntry = yesterdayStr
+        ? dailySeriesAll.find((d) => d.date === yesterdayStr)
+        : null;
 
-    let trend = 'steady';
-    if (prev7.length > 0) {
-      if (avg7d - prev7Avg >= 5) trend = 'up';
-      else if (prev7Avg - avg7d >= 5) trend = 'down';
-    }
+      const avg7d = avg(last7.map((d) => d.percent));
+      const prev7Avg = avg(prev7.map((d) => d.percent));
+      const avg30d = avg(last30.map((d) => d.percent));
+      const overallAvg = avg(validDaysAll.map((d) => d.percent));
 
-    const matrix = Array.from(sankalpMatrixMap.values())
-      .map((sk) => {
-        const skTasks = Array.from(taskMatrixMap.values())
-          .filter((t) => t.sankalp_id === sk.id)
-          .map((t) => {
-            const tSubs = Array.from(subtaskMatrixMap.values())
-              .filter((st) => st.task_id === t.id)
-              .map((st) => ({
-                ...st,
-                avgPercent: avg(Object.values(st.days).map((d) => d.percent)),
-              }));
-            return {
-              ...t,
-              avgPercent: avg(Object.values(t.days).map((d) => d.percent)),
-              subtasks: tSubs,
-            };
-          })
-          .filter((t) => !filterSubtaskId || t.subtasks.length > 0);
+      let trend = 'steady';
+      if (prev7.length > 0) {
+        if (avg7d - prev7Avg >= 5) trend = 'up';
+        else if (prev7Avg - avg7d >= 5) trend = 'down';
+      }
 
-        if ((filterTaskId || filterSubtaskId) && skTasks.length === 0) return null;
-
-        const skVals = Object.values(sk.days).map((d) => d.percent);
+      const taskRows = Array.from(taskMatrixMap.values()).map((t) => {
+        const subRows = Array.from(subtaskMatrixMap.values())
+          .filter((st) => st.task_id === t.id)
+          .map((st) => ({
+            ...st,
+            avgPercent: avg(Object.values(st.days).map((d) => d.percent)),
+          }));
         return {
-          ...sk,
-          avgPercent: avg(skVals),
-          tasks: skTasks,
+          ...t,
+          avgPercent: avg(Object.values(t.days).map((d) => d.percent)),
+          subtasks: subRows,
         };
-      })
-      .filter(Boolean);
+      });
+
+      const visibleSeries = dailySeriesAll.slice(-days);
+      const sankalpDaysMap = {};
+      for (const pt of visibleSeries) {
+        sankalpDaysMap[pt.date] = {
+          percent: pt.percent,
+          done: pt.totalTasks > 0 && pt.percent === 100,
+        };
+      }
+
+      return {
+        id: sk.id,
+        title: sk.title,
+        start_date: skStart,
+        end_date: skEnd,
+        totalDays,
+        daysElapsed: allSankalpDates.length,
+        phase,
+        dates: visibleDates,
+        summary: {
+          todayPercent: todayEntry ? todayEntry.percent : null,
+          yesterdayPercent: yesterdayEntry ? yesterdayEntry.percent : null,
+          avg7d,
+          avg30d,
+          overallAvg,
+          streak,
+          trend,
+        },
+        dailySeries: visibleSeries,
+        sankalpDays: sankalpDaysMap,
+        tasks: taskRows,
+      };
+    });
 
     res.json({
       days,
       today: todayStr,
-      yesterday: yesterdayStr,
-      dates: visibleDates,
-      filterOptions,
-      summary: {
-        todayPercent: todayEntry?.percent ?? 0,
-        yesterdayPercent: yesterdayEntry ? yesterdayEntry.percent : null,
-        avg7d,
-        avg30d,
-        streak,
-        trend,
-      },
-      dailySeries: dailySeries30.slice(-days),
-      matrix,
+      sankalps: trackers,
     });
   } catch (err) {
     console.error('[GET /api/track]', err);

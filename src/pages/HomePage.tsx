@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { api } from '../services/api';
 import {
+  diffDaysInclusive,
   formatReadableDate,
   getTodayStr,
   shiftDateStr,
@@ -292,9 +293,17 @@ export default function HomePage() {
                   >
                     <Flame className="w-4 h-4" />
                   </div>
-                  <h2 className="font-display font-bold text-base leading-snug truncate">
-                    {sk.title}
-                  </h2>
+                  <div className="min-w-0">
+                    <h2 className="font-display font-bold text-base leading-snug truncate">
+                      {sk.title}
+                    </h2>
+                    {sk.start_date && sk.end_date && (
+                      <p className="text-[11px] font-mono muted-text mt-0.5">
+                        Day {Math.max(1, diffDaysInclusive(sk.start_date, selectedDate))} of{' '}
+                        {diffDaysInclusive(sk.start_date, sk.end_date)}
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 <span

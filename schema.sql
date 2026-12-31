@@ -38,12 +38,15 @@ CREATE TABLE IF NOT EXISTS sankalps (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   user_id BIGINT UNSIGNED NOT NULL,
   title VARCHAR(255) NOT NULL,
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
   status ENUM('ACTIVE', 'RETIRED') NOT NULL DEFAULT 'ACTIVE',
   retired_at DATETIME NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   INDEX idx_sankalps_user_id (user_id),
   INDEX idx_sankalps_status (status),
+  INDEX idx_sankalps_dates (start_date, end_date),
   CONSTRAINT fk_sankalps_user
     FOREIGN KEY (user_id) REFERENCES users(id)
     ON DELETE CASCADE

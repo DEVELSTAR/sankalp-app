@@ -129,12 +129,15 @@ export async function ensureSchema() {
         id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
         user_id BIGINT UNSIGNED NOT NULL,
         title VARCHAR(255) NOT NULL,
+        start_date DATE NOT NULL,
+        end_date DATE NOT NULL,
         status ENUM('ACTIVE', 'RETIRED') NOT NULL DEFAULT 'ACTIVE',
         retired_at DATETIME NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         INDEX idx_sankalps_user_id (user_id),
         INDEX idx_sankalps_status (status),
+        INDEX idx_sankalps_dates (start_date, end_date),
         CONSTRAINT fk_sankalps_user
           FOREIGN KEY (user_id) REFERENCES users(id)
           ON DELETE CASCADE
@@ -181,6 +184,46 @@ export async function ensureSchema() {
     }
 
     await ensureUserOwnershipColumn('sankalps', ownerUserId);
+
+    // Ensure start_date & end_date exist on sankalps (default: created_at -> +6 months)
+    const [sankalpDateCols] = await pool.query(`
+      SELECT COLUMN_NAME
+      FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'sankalps'
+        AND COLUMN_NAME IN ('start_date', 'end_date')
+    `);
+    const existingDateColNames = new Set(sankalpDateCols.map((c) => c.COLUMN_NAME));
+    if (!existingDateColNames.has('start_date')) {
+      await pool.query('ALTER TABLE sankalps ADD COLUMN start_date DATE NULL AFTER title');
+    }
+    if (!existingDateColNames.has('end_date')) {
+      await pool.query('ALTER TABLE sankalps ADD COLUMN end_date DATE NULL AFTER start_date');
+    }
+    if (!existingDateColNames.has('start_date') || !existingDateColNames.has('end_date')) {
+      await pool.query(`
+        UPDATE sankalps
+        SET start_date = COALESCE(start_date, DATE(created_at), '2026-12-28'),
+            end_date = COALESCE(end_date, DATE_ADD(COALESCE(start_date, DATE(created_at), '2026-12-28'), INTERVAL 6 MONTH))
+        WHERE start_date IS NULL OR end_date IS NULL
+      `);
+      await pool.query(`
+        ALTER TABLE sankalps
+          MODIFY COLUMN start_date DATE NOT NULL,
+          MODIFY COLUMN end_date DATE NOT NULL
+      `);
+    }
+
+    const [sankalpDateIdx] = await pool.query(`
+      SELECT INDEX_NAME
+      FROM INFORMATION_SCHEMA.STATISTICS
+      WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'sankalps'
+        AND INDEX_NAME = 'idx_sankalps_dates'
+    `);
+    if (sankalpDateIdx.length === 0) {
+      await pool.query('ALTER TABLE sankalps ADD INDEX idx_sankalps_dates (start_date, end_date)');
+    }
 
     await pool.query(`
       CREATE TABLE IF NOT EXISTS tasks (

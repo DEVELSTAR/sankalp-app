@@ -97,17 +97,9 @@ export const api = {
     );
   },
 
-  getTrack(params: {
-    days?: 7 | 30;
-    sankalp_id?: number | null;
-    task_id?: number | null;
-    subtask_id?: number | null;
-  }) {
+  getTrack(params: { days?: 7 | 30 }) {
     const qs = new URLSearchParams();
     qs.set('days', String(params.days || 7));
-    if (params.sankalp_id) qs.set('sankalp_id', String(params.sankalp_id));
-    if (params.task_id) qs.set('task_id', String(params.task_id));
-    if (params.subtask_id) qs.set('subtask_id', String(params.subtask_id));
     return request<TrackResponse>(`/api/track?${qs.toString()}`);
   },
 
@@ -155,7 +147,12 @@ export const api = {
   getSankalps() {
     return request<{ sankalps: SankalpRecord[] }>('/api/sankalps');
   },
-  createSankalp(payload: { title: string }) {
+  createSankalp(payload: {
+    title: string;
+    start_date?: string;
+    end_date?: string;
+    duration_days?: number;
+  }) {
     return request<{ sankalp: SankalpRecord }>('/api/sankalps', {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -165,6 +162,9 @@ export const api = {
     id: number,
     payload: Partial<{
       title: string;
+      start_date: string;
+      end_date: string;
+      duration_days: number;
       status: 'ACTIVE' | 'RETIRED';
     }>
   ) {

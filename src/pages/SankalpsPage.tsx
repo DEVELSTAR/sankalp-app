@@ -18,6 +18,7 @@ import {
 } from '../types';
 import AddItemBar from '../components/AddItemBar';
 import { EditingTarget } from '../components/EditItemModal';
+import { diffDaysInclusive, formatShortDate, getTodayStr } from '../lib/date';
 
 interface SankalpsPageProps {
   onEditTarget: (target: EditingTarget) => void;
@@ -369,17 +370,37 @@ export default function SankalpsPage({
                     >
                       <Flame className="w-4 h-4" />
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 min-w-0">
-                      <h2
-                        className={`font-display font-semibold text-base truncate ${
-                          sk.status === 'RETIRED' ? 'line-through opacity-50' : ''
-                        }`}
-                      >
-                        {sk.title}
-                      </h2>
-                      <span className="font-mono text-[11px] muted-text">
-                        {sk.tasks.length} task{sk.tasks.length === 1 ? '' : 's'}
-                      </span>
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        <h2
+                          className={`font-display font-semibold text-base truncate ${
+                            sk.status === 'RETIRED' ? 'line-through opacity-50' : ''
+                          }`}
+                        >
+                          {sk.title}
+                        </h2>
+                        <span className="font-mono text-[11px] muted-text">
+                          {sk.tasks.length} task{sk.tasks.length === 1 ? '' : 's'}
+                        </span>
+                      </div>
+                      {sk.start_date && sk.end_date && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="minimal-pill font-mono">
+                            {formatShortDate(sk.start_date)} → {formatShortDate(sk.end_date)} ·{' '}
+                            {diffDaysInclusive(
+                              String(sk.start_date).slice(0, 10),
+                              String(sk.end_date).slice(0, 10)
+                            )}
+                            d
+                          </span>
+                          {getTodayStr() < String(sk.start_date).slice(0, 10) && (
+                            <span className="accent-pill">Upcoming</span>
+                          )}
+                          {getTodayStr() > String(sk.end_date).slice(0, 10) && (
+                            <span className="minimal-pill">Ended</span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
 
